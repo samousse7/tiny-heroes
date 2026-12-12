@@ -13,7 +13,9 @@ let G = null, L = 'en';
 // Card art: set "art" on a card in its expansion file, or list pictures in art/art.js. No art = emoji.
 const artOf = d => E.artOf(d) ? `<img class="art" src="${esc(E.artOf(d))}" alt="">` : `<span class="em">${d.e}</span>`;
 const multiSet = () => G && G.sets && G.sets.length > 1;
-let S = { seats: null, hide: true, target: 10, diff: 'easy', sets: null, sound: true };
+let S = { seats: null, hide: true, target: 10, diff: 'easy', sets: null, sound: true, speed: 'relaxed' };
+// pace multiplier for computer turns and animations
+const PACE = () => ({ relaxed: 1.6, normal: 1, fast: 0.6 })[S.speed] || 1;
 const defaultSeats = () => [{ type: 'human', name: '', av: '🦁' }, { type: 'ai', name: '', av: '🐼' }, { type: 'off', name: '', av: '🦊' }, { type: 'off', name: '', av: '🐸' }];
 function fixSeats() {
   if (!Array.isArray(S.seats) || S.seats.length !== 4) {
@@ -59,7 +61,7 @@ const T = {
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
     setupT: 'New game', mode: 'Game mode', vsAI: 'Against the computer', duo: '2 players (same device)', names: 'Players', p1: 'Player 1', p2: 'Player 2', ai: 'Computer',
     length: 'Length', short: 'Short (level 7)', normal: 'Normal (level 10)', diffT: 'The computer is…', easy: 'Kind', hard: 'Sneaky', play: 'Play!', cont: 'Continue game', tapAv: 'Tap the animal to change it.',
-    logT: 'Log', langT: 'Language', person: 'Person', off: 'Off', hideT: 'Cards on a shared iPad', hideOn: 'Hide (pass screen)', hideOff: 'Open hands', curseAny: 'Throw at…', stealAny: 'Steal from…', pickT: 'Choose a player', helpPick: 'Ask who for help?', helpWin: '✓ You would win', helpNo: 'Not enough', needHuman: 'At least one person must play.', lvlT: 'Level up!', lvlTr: n => `+${n} treasure${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} tries to run from ${m}!`, needT: n => n > 6 ? 'No escape possible!' : n <= 1 ? 'Sure escape!' : `Needs ${n} or more`, escOk: r => `${r}! Escaped!`, escKo: r => `${r}… Caught!`, tapCont: 'Tap to continue', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'Rules',
+    logT: 'Log', langT: 'Language', speedT: 'Computer speed', spRelaxed: 'Relaxed', spNormal: 'Normal', spFast: 'Fast', trackT: 'Dungeon', person: 'Person', off: 'Off', hideT: 'Cards on a shared iPad', hideOn: 'Hide (pass screen)', hideOff: 'Open hands', curseAny: 'Throw at…', stealAny: 'Steal from…', pickT: 'Choose a player', helpPick: 'Ask who for help?', helpWin: '✓ You would win', helpNo: 'Not enough', needHuman: 'At least one person must play.', lvlT: 'Level up!', lvlTr: n => `+${n} treasure${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} tries to run from ${m}!`, needT: n => n > 6 ? 'No escape possible!' : n <= 1 ? 'Sure escape!' : `Needs ${n} or more`, escOk: r => `${r}! Escaped!`, escKo: r => `${r}… Caught!`, tapCont: 'Tap to continue', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'Rules',
     err: { notNow: 'Not now!', notWinLevel: 'The last level must be won by beating a monster!', need1000: 'You need at least 1000 gold.' },
     slot: { head: 'head', armor: 'armor', feet: 'feet', hand: 'hand', pet: 'pet', cls: 'class' }, useEvent: 'Use it', stealB: n => `Steal from ${n}`, help: n => `helped by ${n}`
   }
@@ -157,7 +159,7 @@ function startDice() {
     const c = document.getElementById('cube'); if (c) { c.classList.add('go'); c.style.transform = c.dataset.end; }
   }));
   clearTimeout(UI.diceT);
-  UI.diceT = setTimeout(() => { if (UI.dice) { UI.dice.landed = true; sfx(UI.dice.ok ? 'escape' : 'caught'); render(); UI.diceT = setTimeout(closeDice, UI.dice.ok ? 2200 : 2600); } }, reducedMotion() ? 50 : 1650);
+  UI.diceT = setTimeout(() => { if (UI.dice) { UI.dice.landed = true; sfx(UI.dice.ok ? 'escape' : 'caught'); render(); UI.diceT = setTimeout(closeDice, (UI.dice.ok ? 2200 : 2600) * Math.max(1, PACE())); } }, reducedMotion() ? 50 : 1650);
 }
 function closeDice() { clearTimeout(UI.diceT); if (!UI.dice) return; UI.dice = null; render(); scheduleAI(); }
 const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -168,6 +170,34 @@ function checkDice() {
   UI.diceSeen = e.n;
   UI.dice = { p: e.a.p, m: e.a.m, r: e.a.r, need: e.a.need || 5, ok: e.k === 'escaped', landed: false };
   UI.diceStart = true;
+}
+
+// ---------- Dungeon track: levels 1..target as a path, one token per player ----------
+function trackHTML() {
+  const N = G.target, tower = window.innerWidth >= 760;
+  const cols = tower ? 2 : N, size = tower ? 34 : Math.min(30, Math.floor((Math.min(window.innerWidth, 700) - 60) / N) - 4), gap = tower ? 6 : 4;
+  const pos = lv => { const i = lv - 1; if (!tower) return { x: i * (size + gap), y: 0 }; const row = Math.floor(i / cols), col = row % 2 === 0 ? i % cols : cols - 1 - (i % cols); return { x: col * (size + gap), y: (Math.ceil(N / cols) - 1 - row) * (size + gap) }; };
+  const W = tower ? cols * size + (cols - 1) * gap : N * size + (N - 1) * gap, H = tower ? Math.ceil(N / cols) * (size + gap) - gap : size;
+  const pts = Array.from({ length: N }, (_, k) => { const p = pos(k + 1); return `${p.x + size / 2},${p.y + size / 2}`; }).join(' ');
+  const top = Math.max(...G.players.map(p => p.level));
+  const tiles = Array.from({ length: N }, (_, k) => { const lv = k + 1, p = pos(lv); return `<div class="tt ${lv === N ? 'goal' : ''} ${lv <= top ? 'lit' : ''}" data-lv="${lv}" style="left:${p.x}px;top:${p.y}px;width:${size}px;height:${size}px">${lv === N ? '🏆' : lv}</div>`; }).join('');
+  const byLv = {}; const toks = G.players.map((pl, i) => { const lv = Math.min(pl.level, N), k = (byLv[lv] = (byLv[lv] || 0) + 1) - 1, p = pos(lv), o = [[-6, -6], [size - 16, -6], [-6, size - 16], [size - 16, size - 16]][k % 4];
+    return `<span class="tk ${G.cur === i ? 'cur' : ''}" data-pi="${i}" data-lv="${lv}" style="left:${p.x + o[0]}px;top:${p.y + o[1]}px" title="${esc(pl.name)}">${avHTML(avOf(i))}</span>`; }).join('');
+  return `<div class="dtrack ${tower ? 'tower' : 'strip'}" aria-label="${t('trackT')}"><div class="dtl">${t('trackT')}</div><div class="dtb" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}"><polyline points="${pts}"/></svg>${tiles}${toks}</div></div>`;
+}
+// slide tokens from their old tile when a level changed (waits while a full-screen overlay hides the board)
+function animateTrack() {
+  if (!G || $('#ovl').children.length) return;
+  const prev = UI.trackLv || [];
+  document.querySelectorAll('.dtrack .tk').forEach(el => {
+    const i = +el.dataset.pi, lv = +el.dataset.lv, was = prev[i];
+    if (was != null && was !== lv && !reducedMotion()) {
+      const from = document.querySelector(`.dtrack .tt[data-lv="${Math.min(was, G.target)}"]`), to = document.querySelector(`.dtrack .tt[data-lv="${lv}"]`);
+      if (from && to) { const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+        el.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.3)` }, { transform: 'translate(0,-8px) scale(1.4)', offset: .7 }, { transform: 'none' }], { duration: 1100 * Math.max(1, PACE() * 0.8), easing: 'cubic-bezier(.3,.7,.3,1)' }); }
+    }
+  });
+  UI.trackLv = G.players.map(p => Math.min(p.level, G.target));
 }
 
 // ---------- Draw animation: new hand cards fly in from their deck ----------
@@ -185,8 +215,8 @@ function flyIn(c, k) {
     { transform: `translate(${dx * .35}px,${dy * .35 - 40}px) scale(1.12) rotate(4deg)`, opacity: 1, offset: .6 },
     { transform: 'translate(0,-10px) scale(1.06)', offset: .85 },
     { transform: 'none', opacity: 1 }
-  ], { duration: 720, delay: k * 150, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' });
-  sfx('deal', null, k * 150 + 60);
+  ], { duration: 720 * Math.max(1, PACE() * 0.8), delay: k * 150 * Math.max(1, PACE() * 0.8), easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' });
+  sfx('deal', null, k * 150 * Math.max(1, PACE() * 0.8) + 60);
 }
 function flyBacks(pi, cards, k0) {
   const tgt = document.querySelector(`.opps [data-i="${pi}"]`) || document.querySelector('.pl.opp'); if (!tgt) return;
@@ -198,7 +228,7 @@ function flyBacks(pi, cards, k0) {
     const a = g.animate([
       { transform: `translate(${from.x - 30}px,${from.y - 40}px) scale(.9) rotate(0deg)`, opacity: 1 },
       { transform: `translate(${t.left + t.width / 2 - 30}px,${t.top + t.height / 2 - 40}px) scale(.45) rotate(18deg)`, opacity: .2 }
-    ], { duration: 560, delay: (k0 + k) * 140, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' });
+    ], { duration: 560 * Math.max(1, PACE() * 0.8), delay: (k0 + k) * 140 * Math.max(1, PACE() * 0.8), easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' });
     a.onfinish = () => g.remove(); setTimeout(() => g.remove(), 3000);
   });
 }
@@ -213,7 +243,7 @@ function animateDraws(v) {
     const prev = seen[pi];
     if (prev && !calm) {
       const fresh = p.hand.filter(c => !prev.has(c.u));
-      if (fresh.length) { if (pi === v) fresh.forEach((c, k) => flyIn(c, k)); else flyBacks(pi, fresh, 0); UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + fresh.length * 150 + 750); }
+      if (fresh.length) { if (pi === v) fresh.forEach((c, k) => flyIn(c, k)); else flyBacks(pi, fresh, 0); UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + fresh.length * 150 * Math.max(1, PACE() * 0.8) + 800 * Math.max(1, PACE() * 0.8)); }
     }
     seen[pi] = now;
   });
@@ -233,10 +263,28 @@ ${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="t
 }
 function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
 const LOGSFX = { cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
+// When a computer player plays a card, show it briefly in the middle of the board.
+const SHOWCARD = ['equips', 'becomes', 'levelUp', 'cursed', 'boostP', 'boostM', 'event', 'trouble'];
+function cardPop(e) {
+  const q = UI.popQ || (UI.popQ = []); q.push(e);
+  if (!UI.popBusy) nextPop();
+}
+function nextPop() {
+  const q = UI.popQ || []; const e = q.shift(); if (!e) { UI.popBusy = false; return; }
+  UI.popBusy = true;
+  const host = document.getElementById('cpop'); if (!host) { UI.popBusy = false; return; }
+  const dur = 1700 * PACE();
+  host.innerHTML = `<div class="cpop">${cardMini({ u: 'pop', d: e.a.c }, { w: 'show', big: 1 })}<div class="cptxt">${esc(logText(e))}</div></div>`;
+  const el = host.firstChild;
+  el.animate([{ opacity: 0, transform: 'translateY(30px) scale(.8)' }, { opacity: 1, transform: 'none', offset: .15 }, { opacity: 1, transform: 'none', offset: .85 }, { opacity: 0, transform: 'translateY(-20px) scale(.9)' }], { duration: dur, easing: 'ease-out', fill: 'both' });
+  UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + dur * 0.8);
+  setTimeout(() => { if (host.firstChild === el) host.innerHTML = ''; nextPop(); }, dur);
+}
 function checkLogSfx() {
   if (!G) return;
   const fresh = G.log.filter(x => x.n > (UI.sfxSeen || 0)); UI.sfxSeen = G.seq;
   let k = 0; for (const e of fresh) { const n = LOGSFX[e.k]; if (n) sfx(n, n === 'coins' ? (e.a.n || 1) : null, 120 * k++); }
+  for (const e of fresh) if (SHOWCARD.includes(e.k) && e.a.c && G.players[e.a.p] && G.players[e.a.p].ai && !reducedMotion()) cardPop(e);
 }
 function checkLvl() {
   if (!G) return;
@@ -246,7 +294,7 @@ function checkLvl() {
   const p = G.players[e.a.p];
   UI.lvl = { p: e.a.p, from: e.a.from != null ? e.a.from : Math.max(1, p.level - e.a.n), to: e.a.to != null ? e.a.to : p.level, t: e.a.t || 0 };
   sfx('levelUp'); if (UI.lvl.t) sfx('coins', UI.lvl.t, 1150);
-  clearTimeout(UI.lvlT); UI.lvlT = setTimeout(closeLvl, reducedMotion() ? 1800 : 3000);
+  clearTimeout(UI.lvlT); UI.lvlT = setTimeout(closeLvl, reducedMotion() ? 1800 : 3000 * Math.max(1, PACE() * 0.85));
 }
 // floating +N / -N on the level badge when a level changes outside the burst
 function lvChip(pi) {
@@ -416,7 +464,7 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     else if (G.phase === 'end') { acts = `<button class="btn green" data-act="end">${t('endT')}</button>`; hint = t('endHint'); }
     else if (G.phase === 'discard') { hint = t('discardHint'); }
   }
-  return `<section class="table">${say}${mid}<div class="acts">${acts}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
+  return `<section class="table">${trackHTML()}${say}${mid}<div class="acts">${acts}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
 }
 
 // ---------- Overlays ----------
@@ -483,6 +531,7 @@ ${activeSeats().filter(x => x.type === 'human').length > 1 ? `<div class="field"
 <div class="field"><label>${t('expT')}</label>${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="row ${on ? 'on' : ''}" data-act="setX" data-v="${esc(x.id)}"><span class="e">${x.icon}</span><span>${esc(x.name[L] || x.name.en)}<br><small style="font-weight:700;opacity:.75">${esc(x.description[L] || x.description.en)}</small></span><span class="g">${x.door + x.treasure} ${t('cardsW')}</span></button>`; }).join('')}
 ${monsterCount() < 10 ? `<span class="warnx">${t('needMon')}</span>` : ''}${E.WARN.length ? `<details class="warnx"><summary>${t('expWarn', E.WARN.length)}</summary>${E.WARN.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : ''}</div>
 <div class="field"><label>${t('length')}</label>${seg('target', [[7, t('short')], [10, t('normal')]])}</div>
+${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div>` : ''}
 ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('diffT')}</label>${seg('diff', [['easy', t('easy')], ['normal', t('hard')]])}</div>` : ''}
 <div class="acts">${activeSeats().some(x => x.type === 'human') ? '' : `<span class="warnx">${t('needHuman')}</span>`}<button class="btn" data-act="play" ${monsterCount() < 10 || !activeSeats().some(x => x.type === 'human') ? 'disabled' : ''}>${t('startB')}</button><button class="btn ghost" data-act="toTitle">${t('back')}</button></div></div></div>`;
 }
@@ -504,7 +553,7 @@ function render() {
     UI.shownLv = G.players.map(p => p.level);
   }
   if (UI.dice && UI.diceStart) { UI.diceStart = false; startDice(); }
-  if (G) animateDraws(viewerIdx());
+  if (G) { animateDraws(viewerIdx()); animateTrack(); }
   if (G && G.phase === 'over' && !UI.lvl && !UI.dice && UI.confetti !== G.seq) { UI.confetti = G.seq; confetti(); sfx('gameWin'); }
   // door reveal: creak, then the flip swish, then a little chime
   if (G && revealPending() && UI.revealSnd !== G.reveal.n) { UI.revealSnd = G.reveal.n; sfx('door'); sfx('flip', null, 560); sfx('reveal', null, 900); }
@@ -535,8 +584,8 @@ function scheduleAI() {
     if (revealPending()) { clearTimeout(UI.revealT); UI.revealT = setTimeout(() => { if (revealPending()) { UI.revealSeen = G.reveal.n; render(); } }, 4200); }
     return;
   }
-  if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 3000); return; }
-  UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, Math.max(900, (UI.animUntil || 0) - performance.now() + 100));
+  if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 2600 * Math.max(1, PACE())); return; }
+  UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, Math.max(1000 * PACE(), (UI.animUntil || 0) - performance.now() + 150));
 }
 function run(res) {
   if (res && res.err) { toast(T[L].err[res.err] || res.err); render(); return; }
@@ -556,7 +605,7 @@ function startGame(resume) {
     const nh = seats.filter(x => x.type === 'human').length;
     G = E.newGame({ names, sets: activeSets(), ai: seats.map(x => x.type === 'ai'), target: S.target, diff: S.diff, mode: nh > 1 ? 'duo' : 'ai', first: Math.floor(Math.random() * seats.length) });
     G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide;
-    UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()]));
+    UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); UI.trackLv = null; UI.popQ = []; UI.popBusy = false;
   }
   UI.screen = 'game'; UI.sheet = null; UI.handoff = null;
   { const a = E.actor(G), h = humans(); UI.viewer = h.includes(a) ? a : (h[0] || 0); }
@@ -612,6 +661,7 @@ document.addEventListener('click', ev => {
     case 'log': case 'logS': if (!G) break; UI.sheet = { type: 'log' }; render(); break;
   }
 });
+window.addEventListener('resize', () => { clearTimeout(UI.rsT); UI.rsT = setTimeout(() => { if (G && UI.screen === 'game') render(); }, 200); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (UI.sheet || UI.screen === 'rules')) { UI.sheet = null; if (UI.screen === 'rules') UI.screen = G ? 'game' : 'setup'; render(); } });
 
 // ---------- Boot: load expansions listed in expansions/manifest.js, then art/art.js ----------

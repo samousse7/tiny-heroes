@@ -36,7 +36,7 @@ window.__thErr = function (m) {
 };
 window.addEventListener('error', function (e) {
   var t = e.target;
-  if (t && t !== window && (t.src || t.href)) { window.__thErr('Could not load: ' + (t.src || t.href)); return; }
+  if (t && t !== window && (t.src || t.href)) { (window.__thMiss = window.__thMiss || []).push(t.src || t.href); return; }
   window.__thErr('Error: ' + (e.message || '?') + ' (' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?') + ':' + (e.colno || '?') + ')');
 }, true);
 window.addEventListener('unhandledrejection', function (e) { window.__thErr('Promise error: ' + (e.reason && e.reason.message || e.reason)); });
@@ -163,6 +163,27 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .flyback{position:fixed;left:0;top:0;width:60px;height:80px;background:center/contain no-repeat;z-index:15;pointer-events:none;filter:drop-shadow(0 4px 4px #0008)}
 .flyback.door{background-image:url(art/ui/back-door.webp)}.flyback.tr{background-image:url(art/ui/back-treasure.webp)}
 .chip.lv{position:relative}
+/* dungeon level track: tower on wide screens, strip on phones */
+.table{position:relative}
+.dtrack{display:grid;justify-items:center;gap:4px;padding:8px 10px 10px;border-radius:14px;background:#1b0f2acc;border:2px solid #b8862c;box-shadow:0 4px 10px #0006}
+.dtrack.tower{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:2}
+.dtl{font:400 13px var(--t);color:var(--gold);letter-spacing:.5px}
+.dtb{position:relative;margin:6px 6px 4px}
+.dtb svg{position:absolute;left:0;top:0;overflow:visible}
+.dtb polyline{fill:none;stroke:#f5b83d99;stroke-width:4;stroke-dasharray:2 7;stroke-linecap:round;stroke-linejoin:round}
+.tt{position:absolute;display:grid;place-items:center;border-radius:9px;background:linear-gradient(#5b3a84,#2f1747);border:2px solid #7d5ea8;color:#fff8e8b0;font:400 14px var(--t)}
+.tt.lit{border-color:var(--gold);color:#fff8e8}
+.tt.goal{background:linear-gradient(#f5b83d,#b97a19);border-color:#ffe08a;font-size:16px}
+.tk{position:absolute;width:22px;height:22px;display:grid;place-items:center;font-size:15px;z-index:3;filter:drop-shadow(0 2px 2px #000a)}
+.tk .avi{width:26px;height:26px}
+.tk.cur{z-index:4}.tk.cur .avi{filter:drop-shadow(0 0 4px #f5b83d) drop-shadow(0 0 2px #f5b83d)}
+.dtrack.strip .tt{font-size:12px;border-radius:7px}
+.dtrack.strip .tk{width:18px;height:18px;font-size:12px}.dtrack.strip .tk .avi{width:20px;height:20px}
+/* computer card pop-up */
+#cpop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:18;pointer-events:none}
+.cpop{display:grid;justify-items:center;gap:8px}
+.cpop .card{pointer-events:none}
+.cptxt{background:#1b0f2ae6;color:#fff8e8;font-weight:900;font-size:16px;padding:6px 14px;border-radius:12px;border:2px solid var(--gold);max-width:80vw;text-align:center;box-shadow:0 6px 18px #000a}
 /* 3-4 players: compact mats for the other players */
 .opps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
 .pl.mini{display:grid;gap:6px;padding:8px 10px;text-align:left;align-content:start;width:100%;cursor:pointer}
@@ -342,17 +363,19 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 </style>
 <div id="ovl"></div>
 <div id="toast"></div>
+<div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612122125';</script>
-<script src="js/engine.js?v=202612122125"></script>
-<script src="expansions/manifest.js?v=202612122125"></script>
-<script src="js/sfx.js?v=202612122125"></script>
-<script src="js/ui.js?v=202612122125"></script>
+<script>window.TH_VERSION = '202612122138';</script>
+<script src="js/engine.js?v=202612122138"></script>
+<script src="expansions/manifest.js?v=202612122138"></script>
+<script src="js/sfx.js?v=202612122138"></script>
+<script src="js/ui.js?v=202612122138"></script>
 <script>
 setTimeout(function () {
   var app = document.getElementById('app'), ovl = document.getElementById('ovl');
   if (app && !app.innerHTML.trim() && ovl && !ovl.innerHTML.trim()) {
+    if (window.__thMiss) window.__thErr('Could not load: ' + window.__thMiss.join(', '));
     window.__thErr('The game did not start. Checks: engine=' + (typeof TinyHeroes) + ', manifest=' + (window.TinyHeroes && TinyHeroes.manifest ? 'ok' : 'missing') + ', sound=' + (typeof TinyHeroesSFX) + ', version=' + window.TH_VERSION + ', browser=' + navigator.userAgent);
   }
 }, 6000);
