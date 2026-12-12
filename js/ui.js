@@ -42,7 +42,7 @@ const T = {
     winT: n => `${n} a gagné !`, winS: 'Quel héros ! Quel butin !', again: 'Rejouer', menu: 'Menu',
     setupT: 'Nouvelle partie', mode: 'Mode de jeu', vsAI: 'Contre l\'ordi', duo: '2 joueurs (même appareil)', names: 'Joueurs', p1: 'Joueur 1', p2: 'Joueur 2', ai: 'Ordi',
     length: 'Durée', short: 'Courte (niveau 7)', normal: 'Normale (niveau 10)', diffT: 'L\'ordi est…', easy: 'Gentil', hard: 'Malin', play: 'Jouer !', cont: 'Continuer la partie', tapAv: 'Touche l\'animal pour le changer.',
-    logT: 'Journal', langT: 'Langue', startB: 'C\'est parti !', back: 'Retour', expT: 'Extensions', cardsW: 'cartes', needMon: 'Choisis des extensions avec au moins 10 monstres.', expWarn: n => `${n} problème(s) dans les extensions`, saveGone: 'Cette partie ne peut pas être reprise.', logB: '📜 Journal', rulesT: 'Les règles',
+    logT: 'Journal', langT: 'Langue', lvlT: 'Niveau supérieur !', lvlTr: n => `+${n} trésor${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} essaie de fuir ${m} !`, needT: n => n > 6 ? 'Impossible de s\'échapper !' : n <= 1 ? 'Fuite assurée !' : `Il faut faire ${n} ou plus`, escOk: r => `${r} ! Échappé !`, escKo: r => `${r}… Attrapé !`, tapCont: 'Touche pour continuer', startB: 'C\'est parti !', back: 'Retour', expT: 'Extensions', cardsW: 'cartes', needMon: 'Choisis des extensions avec au moins 10 monstres.', expWarn: n => `${n} problème(s) dans les extensions`, saveGone: 'Cette partie ne peut pas être reprise.', logB: '📜 Journal', rulesT: 'Les règles',
     err: { notNow: 'Pas maintenant !', notWinLevel: 'Le dernier niveau se gagne en battant un monstre !', need1000: 'Il faut au moins 1000 pièces.' },
     slot: { head: 'chapeau', armor: 'armure', feet: 'pieds', hand: 'main', pet: 'animal', cls: 'classe' }, useEvent: 'Utiliser', stealB: n => `Voler ${n}`, help: n => `aidé par ${n}`
   },
@@ -67,7 +67,7 @@ const T = {
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
     setupT: 'New game', mode: 'Game mode', vsAI: 'Against the computer', duo: '2 players (same device)', names: 'Players', p1: 'Player 1', p2: 'Player 2', ai: 'Computer',
     length: 'Length', short: 'Short (level 7)', normal: 'Normal (level 10)', diffT: 'The computer is…', easy: 'Kind', hard: 'Sneaky', play: 'Play!', cont: 'Continue game', tapAv: 'Tap the animal to change it.',
-    logT: 'Log', langT: 'Language', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'The rules',
+    logT: 'Log', langT: 'Language', lvlT: 'Level up!', lvlTr: n => `+${n} treasure${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} tries to run from ${m}!`, needT: n => n > 6 ? 'No escape possible!' : n <= 1 ? 'Sure escape!' : `Needs ${n} or more`, escOk: r => `${r}! Escaped!`, escKo: r => `${r}… Caught!`, tapCont: 'Tap to continue', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'The rules',
     err: { notNow: 'Not now!', notWinLevel: 'The last level must be won by beating a monster!', need1000: 'You need at least 1000 gold.' },
     slot: { head: 'head', armor: 'armor', feet: 'feet', hand: 'hand', pet: 'pet', cls: 'class' }, useEvent: 'Use it', stealB: n => `Steal from ${n}`, help: n => `helped by ${n}`
   }
@@ -173,9 +173,93 @@ function cardMini(c, o) {
   return `<button class="card ${i.deck === 'door' ? 'door' : 'tr'} ${o.hl ? 'hl' : ''} ${o.big ? 'big' : ''}" data-act="card" data-u="${esc(c.u)}" data-w="${o.w || 'hand'}" data-o="${o.owner == null ? '' : o.owner}" aria-label="${esc(i.name)}">
 ${multiSet() ? `<span class="set">${i.set}</span>` : ''}<span class="nm">${esc(i.name)}</span>${artOf(i.d)}${big}<span class="ty">${esc(i.type)}</span>${o.mod ? `<span class="mod">${o.mod > 0 ? '+' : '−'}${Math.abs(o.mod)}</span>` : ''}</button>`;
 }
+// ---------- Dice ----------
+const PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const dieFace = (n, cls) => `<div class="dface ${cls || ''}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i class="${PIPS[n].includes(k) ? 'on' : ''}"></i>`).join('')}</div>`;
+// faces: front 1, back 6, right 3, left 4, top 2, bottom 5 (opposites add to 7)
+const DIE_END = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+function needRow(need, rolled) {
+  return `<div class="needrow">${[1, 2, 3, 4, 5, 6].map(n => dieFace(n, `mini ${n >= need ? 'good' : 'bad'} ${rolled === n ? 'hit' : ''}`)).join('')}</div>`;
+}
+function cubeHTML(r, landed) {
+  const sides = [['front', 1], ['back', 6], ['right', 3], ['left', 4], ['top', 2], ['bottom', 5]];
+  const [x, y] = DIE_END[r];
+  const tf = landed ? `rotateX(720deg) rotateY(1080deg) rotateX(${x}deg) rotateY(${y}deg)` : `rotateX(-35deg) rotateY(40deg) rotateX(0deg) rotateY(0deg)`;
+  return `<div class="cube" id="cube" style="transform:${tf}" data-end="rotateX(720deg) rotateY(1080deg) rotateX(${x}deg) rotateY(${y}deg)">${sides.map(([k, n]) => `<div class="side ${k}">${dieFace(n)}</div>`).join('')}</div>`;
+}
+function diceHTML() {
+  const d = UI.dice, ok = d.ok;
+  return `<div class="ov dice" data-act="diceOk"><div class="dbox">
+<div class="dtitle">${esc(t('diceT', pn(d.p), cn(d.m)))}</div>
+<div class="dneed">${esc(t('needT', d.need))}</div>${needRow(d.need, d.landed ? d.r : 0)}
+<div class="dstage ${d.landed ? (ok ? 'ok' : 'ko') : 'rolling'}"><div class="dbounce">${cubeHTML(d.r, d.landed)}</div><div class="dshadow"></div></div>
+<div class="dres ${d.landed ? (ok ? 'ok' : 'ko') : ''}">${d.landed ? esc(ok ? t('escOk', d.r) : t('escKo', d.r)) : '&nbsp;'}</div>
+<div class="dtap">${d.landed ? esc(t('tapCont')) : '&nbsp;'}</div></div></div>`;
+}
+function startDice() {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const c = document.getElementById('cube'); if (c) { c.classList.add('go'); c.style.transform = c.dataset.end; }
+  }));
+  clearTimeout(UI.diceT);
+  UI.diceT = setTimeout(() => { if (UI.dice) { UI.dice.landed = true; render(); UI.diceT = setTimeout(closeDice, UI.dice.ok ? 2200 : 2600); } }, reducedMotion() ? 50 : 1650);
+}
+function closeDice() { clearTimeout(UI.diceT); if (!UI.dice) return; UI.dice = null; render(); scheduleAI(); }
+const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+function checkDice() {
+  if (!G) return;
+  const e = [...G.log].reverse().find(x => (x.k === 'escaped' || x.k === 'caught') && x.n > (UI.diceSeen || 0));
+  if (!e) return;
+  UI.diceSeen = e.n;
+  UI.dice = { p: e.a.p, m: e.a.m, r: e.a.r, need: e.a.need || 5, ok: e.k === 'escaped', landed: false };
+  UI.diceStart = true;
+}
+
+// ---------- Level-up burst (fight wins) and level badge pops ----------
+function lvlHTML() {
+  const d = UI.lvl, av = (G.av || S.av)[d.p];
+  const sparks = Array.from({ length: 16 }, (_, k) => `<i style="--a:${k * 22.5}deg;--d:${0.15 + (k % 4) * 0.07}s"></i>`).join('');
+  const tr = Math.min(d.t, 6);
+  return `<div class="ov lvl" data-act="lvlOk"><div class="lbox"><div class="rays"></div><div class="sparks">${sparks}</div>
+<div class="lav">${avHTML(av)}</div>
+<div class="ltitle">${esc(t('lvlT'))}</div><div class="lname">${esc(pn(d.p))}</div>
+<div class="lnum"><span class="old">${d.from}</span><span class="arr">➜</span><span class="new">${d.to}</span></div>
+${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="tb" style="--k:${k};--n:${tr}"></span>`).join('')}<b>${esc(t('lvlTr', d.t))}</b></div>` : ''}
+<div class="dtap">${esc(t('tapCont'))}</div></div></div>`;
+}
+function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
+function checkLvl() {
+  if (!G) return;
+  const e = [...G.log].reverse().find(x => x.k === 'win' && x.n > (UI.lvlSeen || 0));
+  if (!e) return;
+  UI.lvlSeen = e.n;
+  const p = G.players[e.a.p];
+  UI.lvl = { p: e.a.p, from: e.a.from != null ? e.a.from : Math.max(1, p.level - e.a.n), to: e.a.to != null ? e.a.to : p.level, t: e.a.t || 0 };
+  clearTimeout(UI.lvlT); UI.lvlT = setTimeout(closeLvl, reducedMotion() ? 1800 : 3000);
+}
+// floating +N / -N on the level badge when a level changes outside the burst
+function lvChip(pi) {
+  const p = G.players[pi], prev = (UI.shownLv || [])[pi];
+  const diff = prev == null ? 0 : p.level - prev;
+  return `<span class="chip lv ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${t('lv', p.level)}${diff ? `<span class="lvfloat ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : '−'}${Math.abs(diff)}</span>` : ''}</span>`;
+}
+
+// Big framed card, split in face + caption so the door reveal can flip the face.
+function cardFace(i) {
+  return `<div class="bigf"><div class="fa">${artOf(i.d)}</div><img class="ff" src="${frameOf(i)}" alt=""><div class="fn"><span>${esc(i.name)}</span></div>${i.big != null ? `<div class="fb">${esc(i.big)}</div>` : ''}
+<div class="ft"><div class="fty">${i.set ? i.set + ' ' : ''}${esc(i.type)}</div>${i.rules.map(r => `<div>${esc(r)}</div>`).join('')}${i.bad.length ? `<div class="fbad">${i.kind === 'monster' ? (L === 'fr' ? 'Si tu perds : ' : 'If you lose: ') : ''}${i.bad.map(esc).join(' ')}</div>` : ''}</div></div>`;
+}
+function cardCap(i) { return `<div class="bigcap">${i.reward ? `<div>🏆 ${esc(i.reward)}</div>` : ''}${i.flavor ? `<div class="fl">${esc(i.flavor)}</div>` : ''}${i.gold ? `<div>💰 ${esc(t('gold', i.gold))}</div>` : ''}</div>`; }
+function cardFlip(c) {
+  const i = E.cardInfo(c, L);
+  if (!frameOf(i)) return cardBig(c, 'flip');
+  return `<div class="bigwrap"><div class="flip3d"><div class="fi"><div class="fs fback ${i.deck === 'door' ? 'door' : 'tr'}"></div><div class="fs fface">${cardFace(i)}</div></div></div><div class="capin">${cardCap(i)}</div></div>`;
+}
 function cardBig(c, cls) {
   const i = E.cardInfo(c, L);
   if (frameOf(i)) {
+    return `<div class="bigwrap ${cls || ''}">${cardFace(i)}${cardCap(i)}</div>`;
+  }
+  if (false) {
     return `<div class="bigwrap ${cls || ''}"><div class="bigf"><div class="fa">${artOf(i.d)}</div><img class="ff" src="${frameOf(i)}" alt=""><div class="fn"><span>${esc(i.name)}</span></div>${i.big != null ? `<div class="fb">${esc(i.big)}</div>` : ''}
 <div class="ft"><div class="fty">${i.set ? i.set + ' ' : ''}${esc(i.type)}</div>${i.rules.map(r => `<div>${esc(r)}</div>`).join('')}${i.bad.length ? `<div class="fbad">${i.kind === 'monster' ? (L === 'fr' ? 'Si tu perds : ' : 'If you lose: ') : ''}${i.bad.map(esc).join(' ')}</div>` : ''}</div></div>
 <div class="bigcap">${i.reward ? `<div>🏆 ${esc(i.reward)}</div>` : ''}${i.flavor ? `<div class="fl">${esc(i.flavor)}</div>` : ''}${i.gold ? `<div>💰 ${esc(t('gold', i.gold))}</div>` : ''}</div></div>`;
@@ -198,7 +282,7 @@ function playerPanel(pi, me) {
   const p = G.players[pi], av = (G.av || S.av)[pi];
   const n = p.hand.length;
   return `<section class="pl ${me ? 'me' : 'opp'} ${G.cur === pi ? 'turn' : ''}">
-<div class="who"><span class="av ${AVIMG[av] ? 'img' : ''}">${avHTML(av)}</span><b>${esc(p.name)}</b><span class="chip lv">${t('lv', p.level)}</span><span class="chip st">${t('str', E.strength(p))}</span>${E.hval(p) ? `<span class="chip">😵‍💫 −${E.hval(p)}</span>` : ''}
+<div class="who"><span class="av ${AVIMG[av] ? 'img' : ''}">${avHTML(av)}</span><b>${esc(p.name)}</b>${lvChip(pi)}<span class="chip st">${t('str', E.strength(p))}</span>${E.hval(p) ? `<span class="chip">😵‍💫 −${E.hval(p)}</span>` : ''}
 ${me ? '' : `<span class="backs" aria-label="${t('cards', n)}">${'<span class="back"></span>'.repeat(Math.min(n, 8))}</span><span class="chip mut">${t('cards', n)}</span>`}</div>
 ${slotsHTML(pi)}
 ${me ? handHTML(pi) : ''}</section>`;
@@ -271,9 +355,9 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     else if (cb.stage === 'act') { acts = `<button class="btn red" data-act="fight">${t('fightB')}</button>${E.canAskHelp(G) ? `<button class="btn ghost" data-act="ask">${t('helpB')}</button>` : ''}`; hint = t('actHint'); }
     else if (cb.stage === 'react') { acts = `<button class="btn green" data-act="pass">${t('passB')}</button>`; hint = t('reactQ', A.name); }
     else if (cb.stage === 'help') { acts = `<button class="btn green" data-act="helpY">${t('yes')}</button><button class="btn ghost" data-act="helpN">${t('no')}</button>`; hint = t('helpQ', A.name); }
-    else if (cb.stage === 'flee') { const k = E.fleeNeed(G), m = cn(cb.ms[cb.fi].c.d); acts = `<button class="btn" data-act="roll">${t('rollB')}</button>`; hint = k > 6 ? t('fleeNo', m) : t('fleeQ', m, k); }
+    else if (cb.stage === 'flee') { const k = E.fleeNeed(G), m = cn(cb.ms[cb.fi].c.d); mid += `<div class="fleebox">${dieFace(6, 'idle')}${needRow(k, 0)}</div>`; acts = `<button class="btn" data-act="roll">${t('rollB')}</button>`; hint = k > 6 ? t('fleeNo', m) : t('fleeQ', m, k); }
     else if (cb.stage === 'fleeFail') { const m = cb.ms[cb.fi]; acts = `<button class="btn red" data-act="accept">${t('acceptB')}</button>`; hint = t('fleeFail', cb.roll) + ' ' + t('penalty') + ' ' + E.DEF[m.c.d].bad.map(x => E.effText(x, L)).join(' '); }
-    if ((cb.stage === 'flee' || cb.stage === 'fleeFail') && cb.roll) mid += `<div class="die" data-k="${G.seq}">${'⚀⚁⚂⚃⚄⚅'[cb.roll - 1]}</div>`;
+    if (cb.stage === 'fleeFail' && cb.roll) mid += `<div class="fleebox">${dieFace(cb.roll, 'small ko')}</div>`;
   } else {
     mid = `<div class="piles"><div class="pile door" aria-label="Door deck"><b>${G.door.length}</b></div><div class="pile tr" aria-label="Treasure deck"><b>${G.treasure.length}</b></div></div>`;
     if (G.phase === 'over') acts = `<button class="btn" data-act="again">${t('again')}</button>`;
@@ -295,8 +379,10 @@ function overlayHTML() {
     return `<div class="ov" data-act="closeS"><div class="box" data-stop><h2>${t('logT')}</h2>${G.log.slice().reverse().map(e => `<div class="logl">${esc(logText(e))}</div>`).join('')}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   }
   if (G.reveal && G.reveal.n !== UI.revealSeen) {
-    return `<div class="ov" data-act="revealOk"><div class="sheet" style="justify-items:center"><div class="say">${esc(t('reveal', pn(G.cur)))}</div>${cardBig({ u: 'r', d: G.reveal.c }, 'flip')}<div class="acts"><button class="btn" data-act="revealOk">${t('ok')}</button></div></div></div>`;
+    return `<div class="ov" data-act="revealOk"><div class="sheet" style="justify-items:center"><div class="say">${esc(t('reveal', pn(G.cur)))}</div>${cardFlip({ u: 'r', d: G.reveal.c })}<div class="acts"><button class="btn" data-act="revealOk">${t('ok')}</button></div></div></div>`;
   }
+  if (UI.dice) return diceHTML();
+  if (UI.lvl) return lvlHTML();
   if (G.phase === 'over') {
     return `<div class="ov"><div class="box" style="text-align:center"><div style="font-size:80px">🏆</div><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML((G.av || S.av)[G.winner])}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
   }
@@ -356,6 +442,8 @@ function render() {
     $('#app').innerHTML = playerPanel(o, false) + tableHTML(v) + playerPanel(v, true);
   } else $('#app').innerHTML = '';
   $('#ovl').innerHTML = overlayHTML();
+  if (G) UI.shownLv = G.players.map(p => p.level);
+  if (UI.dice && UI.diceStart) { UI.diceStart = false; startDice(); }
   if (G && G.phase === 'over' && UI.confetti !== G.seq) { UI.confetti = G.seq; confetti(); }
 }
 function confetti() {
@@ -370,18 +458,20 @@ function toast(msg) { const el = $('#toast'); el.innerHTML = `<div class="toast"
 function save() { if (G) store.set('thbl.game', { G, L }); store.set('thbl.settings', { S, L }); }
 function after() {
   save();
+  checkDice();
+  checkLvl();
   if (G && G.mode === 'duo' && G.phase !== 'over') { const a = E.actor(G); if (a !== UI.viewer && UI.handoff == null) UI.handoff = a; }
   render(); scheduleAI();
 }
 function revealPending() { return G && G.reveal && G.reveal.n !== UI.revealSeen; }
 function scheduleAI() {
   clearTimeout(UI.aiT); UI.aiT = null;
-  if (!G || G.mode !== 'ai' || G.phase === 'over' || UI.screen !== 'game') return;
+  if (!G || G.mode !== 'ai' || G.phase === 'over' || UI.screen !== 'game' || UI.dice || UI.lvl) return;
   const a = E.actor(G); if (a == null || !isAI(a)) {
-    if (revealPending()) { clearTimeout(UI.revealT); UI.revealT = setTimeout(() => { if (revealPending()) { UI.revealSeen = G.reveal.n; render(); } }, 3500); }
+    if (revealPending()) { clearTimeout(UI.revealT); UI.revealT = setTimeout(() => { if (revealPending()) { UI.revealSeen = G.reveal.n; render(); } }, 4200); }
     return;
   }
-  if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 2200); return; }
+  if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 3000); return; }
   UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, 900);
 }
 function run(res) {
@@ -394,13 +484,13 @@ function validSave(g) {
   try { return [...g.door, ...g.treasure, ...g.dd, ...g.td, ...g.players.flatMap(p => [...p.hand, ...E.gear(p), p.cls])].every(ok) && (!g.combat || g.combat.ms.every(m => ok(m.c))); } catch (e) { return false; }
 }
 function startGame(resume) {
-  if (resume) { const s = store.get('thbl.game'); if (!s || !s.G || !validSave(s.G)) { store.del('thbl.game'); toast(t('saveGone')); render(); return; } G = s.G; UI.revealSeen = G.reveal ? G.reveal.n : null; }
+  if (resume) { const s = store.get('thbl.game'); if (!s || !s.G || !validSave(s.G)) { store.del('thbl.game'); toast(t('saveGone')); render(); return; } G = s.G; UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.shownLv = null; }
   else {
     for (const i of [0, 1]) { const el = document.getElementById('nm' + i); if (el) S.names[i] = el.value.trim(); }
     const names = [S.names[0] || t('p1'), S.names[1] || (S.mode === 'ai' ? t('ai') : t('p2'))];
     G = E.newGame({ names, sets: activeSets(), ai: [false, S.mode === 'ai'], target: S.target, diff: S.diff, mode: S.mode, first: S.mode === 'ai' ? 0 : Math.floor(Math.random() * 2) });
     G.av = S.av.slice();
-    UI.revealSeen = null;
+    UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null;
   }
   UI.screen = 'game'; UI.sheet = null; UI.handoff = null;
   UI.viewer = G.mode === 'ai' ? 0 : E.actor(G);
@@ -428,6 +518,8 @@ document.addEventListener('click', ev => {
     case 'setX': { for (const i of [0, 1]) { const e2 = document.getElementById('nm' + i); if (e2) S.names[i] = e2.value; } const id = el.dataset.v, cur = activeSets(); S.sets = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]; if (!S.sets.length) S.sets = [id]; save(); render(); break; }
     case 'resume': startGame(true); break;
     case 'again': G = null; UI.screen = 'setup'; store.del('thbl.game'); render(); break;
+    case 'lvlOk': closeLvl(); break;
+    case 'diceOk': if (UI.dice && UI.dice.landed) closeDice(); break;
     case 'handoff': UI.viewer = UI.handoff; UI.handoff = null; render(); break;
     case 'revealOk': if (G.reveal) UI.revealSeen = G.reveal.n; clearTimeout(UI.revealT); render(); scheduleAI(); break;
     case 'card': UI.sheet = { type: 'card', u: el.dataset.u, w: el.dataset.w, o: el.dataset.o === '' ? null : +el.dataset.o }; render(); break;

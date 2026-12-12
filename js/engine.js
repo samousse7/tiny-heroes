@@ -179,6 +179,7 @@ function cardInfo(c, L) {
       o.rules = [fr ? `Pendant ton tour : pioche ${d.draw || 2} cartes Trésor.` : `During your turn: draw ${d.draw || 2} Treasure cards.`];
       break;
   }
+  { const cnt = new Map(); for (const b of o.bad) cnt.set(b, (cnt.get(b) || 0) + 1); o.bad = [...cnt].map(([b, n]) => n > 1 ? `${b} (×${n})` : b); }
   o.set = EXP[d.set] ? EXP[d.set].icon : '';
   o.art = artOf(d);
   return o;
@@ -443,9 +444,9 @@ function resolve(G) {
     let lv = 0, tr = 0;
     for (const m of cb.ms) { lv += D(m.c).lvl >= 10 ? 2 : 1; tr += Math.max(0, D(m.c).tr + m.tr); }
     tr += getP(A, 'treasure').reduce((s, x) => s + (x.n || 1), 0);
-    A.level = Math.min(G.target, A.level + lv);
+    const from = A.level; A.level = Math.min(G.target, A.level + lv);
     for (let k = 0; k < tr; k++) give(G, A, drawTr(G));
-    log(G, 'win', { p: G.cur, n: lv, t: tr });
+    log(G, 'win', { p: G.cur, n: lv, t: tr, from, to: A.level });
     if (cb.helper != null) { give(G, G.players[cb.helper], drawTr(G)); log(G, 'helperGets', { p: cb.helper }); }
     cb.result = 'win';
     endCombat(G);
@@ -466,8 +467,8 @@ function rollFlee(G, forced) {
   const cb = G.combat; if (!cb || cb.stage !== 'flee') return { err: 'notNow' };
   const r = forced || 1 + Math.floor(R() * 6); cb.roll = r;
   const need = fleeNeed(G), m = cb.ms[cb.fi];
-  if (r >= need) { log(G, 'escaped', { p: G.cur, m: m.c.d, r }); nextFlee(G); }
-  else { cb.stage = 'fleeFail'; log(G, 'caught', { p: G.cur, m: m.c.d, r }); }
+  if (r >= need) { log(G, 'escaped', { p: G.cur, m: m.c.d, r, need }); nextFlee(G); }
+  else { cb.stage = 'fleeFail'; log(G, 'caught', { p: G.cur, m: m.c.d, r, need }); }
   return { ok: 1 };
 }
 function acceptBad(G) {
