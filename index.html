@@ -27,6 +27,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:url(art/ui/table-landscape.webp) center/cover no-repeat,radial-gradient(ellipse at 50% 40%,var(--felt) 0%,var(--felt2) 75%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Startup error reporter (plain old JavaScript so it runs on any browser): prints problems on screen. */
+window.__thErr = function (m) {
+  var d = document.getElementById('booterr');
+  if (!d) { d = document.createElement('div'); d.id = 'booterr'; d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#a8322a;font:14px/1.4 -apple-system,system-ui,sans-serif;padding:10px 12px;border-radius:10px;white-space:pre-wrap;max-height:45vh;overflow:auto;box-shadow:0 4px 16px rgba(0,0,0,.5)'; (document.body || document.documentElement).appendChild(d); }
+  d.textContent += m + '\n';
+};
+window.addEventListener('error', function (e) {
+  var t = e.target;
+  if (t && t !== window && (t.src || t.href)) { window.__thErr('Could not load: ' + (t.src || t.href)); return; }
+  window.__thErr('Error: ' + (e.message || '?') + ' (' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?') + ':' + (e.colno || '?') + ')');
+}, true);
+window.addEventListener('unhandledrejection', function (e) { window.__thErr('Promise error: ' + (e.reason && e.reason.message || e.reason)); });
+</script>
 </head>
 <body>
 <style>
@@ -330,10 +344,18 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 <div id="toast"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612122106';</script>
-<script src="js/engine.js?v=202612122106"></script>
-<script src="expansions/manifest.js?v=202612122106"></script>
-<script src="js/sfx.js?v=202612122106"></script>
-<script src="js/ui.js?v=202612122106"></script>
+<script>window.TH_VERSION = '202612122112';</script>
+<script src="js/engine.js?v=202612122112"></script>
+<script src="expansions/manifest.js?v=202612122112"></script>
+<script src="js/sfx.js?v=202612122112"></script>
+<script src="js/ui.js?v=202612122112"></script>
+<script>
+setTimeout(function () {
+  var app = document.getElementById('app'), ovl = document.getElementById('ovl');
+  if (app && !app.innerHTML.trim() && ovl && !ovl.innerHTML.trim()) {
+    window.__thErr('The game did not start. Checks: engine=' + (typeof TinyHeroes) + ', manifest=' + (window.TinyHeroes && TinyHeroes.manifest ? 'ok' : 'missing') + ', sound=' + (typeof TinyHeroesSFX) + ', version=' + window.TH_VERSION + ', browser=' + navigator.userAgent);
+  }
+}, 6000);
+</script>
 </body>
 </html>
