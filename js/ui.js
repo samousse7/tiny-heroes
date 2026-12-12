@@ -155,14 +155,27 @@ const RULES = {
 
 // ---------- Rendering helpers ----------
 function bigOf(i) { return i.big == null ? '' : `<span class="bg">${esc(i.big)}</span>`; }
+// Illustrated frames per card kind (art/ui). Kinds without a frame keep the plain design.
+const FRAMES = { monster: 'art/ui/frame-monster.webp' };
+const frameOf = i => FRAMES[i.kind] || null;
 function cardMini(c, o) {
   o = o || {}; const i = E.cardInfo(c, L);
+  if (frameOf(i)) {
+    const num = o.lvl != null ? o.lvl : (i.big == null ? '' : i.big);
+    return `<button class="card fc ${o.hl ? 'hl' : ''} ${o.big ? 'big' : ''}" data-act="card" data-u="${esc(c.u)}" data-w="${o.w || 'hand'}" data-o="${o.owner == null ? '' : o.owner}" aria-label="${esc(i.name)}">
+<span class="fa">${artOf(i.d)}</span><img class="ff" src="${frameOf(i)}" alt=""><span class="fn"><span>${esc(i.name)}</span></span>${num !== '' ? `<span class="fb">${esc(num)}</span>` : ''}<span class="ft">${esc(i.type)}</span>${multiSet() ? `<span class="set">${i.set}</span>` : ''}${o.mod ? `<span class="mod">${o.mod > 0 ? '+' : '−'}${Math.abs(o.mod)}</span>` : ''}</button>`;
+  }
   const big = o.lvl != null ? `<span class="bg">${o.lvl}</span>` : bigOf(i);
   return `<button class="card ${i.deck === 'door' ? 'door' : 'tr'} ${o.hl ? 'hl' : ''} ${o.big ? 'big' : ''}" data-act="card" data-u="${esc(c.u)}" data-w="${o.w || 'hand'}" data-o="${o.owner == null ? '' : o.owner}" aria-label="${esc(i.name)}">
 ${multiSet() ? `<span class="set">${i.set}</span>` : ''}<span class="nm">${esc(i.name)}</span>${artOf(i.d)}${big}<span class="ty">${esc(i.type)}</span>${o.mod ? `<span class="mod">${o.mod > 0 ? '+' : '−'}${Math.abs(o.mod)}</span>` : ''}</button>`;
 }
 function cardBig(c, cls) {
   const i = E.cardInfo(c, L);
+  if (frameOf(i)) {
+    return `<div class="bigwrap ${cls || ''}"><div class="bigf"><div class="fa">${artOf(i.d)}</div><img class="ff" src="${frameOf(i)}" alt=""><div class="fn"><span>${esc(i.name)}</span></div>${i.big != null ? `<div class="fb">${esc(i.big)}</div>` : ''}
+<div class="ft"><div class="fty">${i.set ? i.set + ' ' : ''}${esc(i.type)}</div>${i.rules.map(r => `<div>${esc(r)}</div>`).join('')}${i.bad.length ? `<div class="fbad">${i.kind === 'monster' ? (L === 'fr' ? 'Si tu perds : ' : 'If you lose: ') : ''}${i.bad.map(esc).join(' ')}</div>` : ''}</div></div>
+<div class="bigcap">${i.reward ? `<div>🏆 ${esc(i.reward)}</div>` : ''}${i.flavor ? `<div class="fl">${esc(i.flavor)}</div>` : ''}${i.gold ? `<div>💰 ${esc(t('gold', i.gold))}</div>` : ''}</div></div>`;
+  }
   return `<div class="bigcard ${i.deck === 'door' ? 'door' : 'tr'} ${cls || ''}">
 <div class="ty">${i.set ? i.set + ' ' : ''}${esc(i.type)}</div><div class="nm">${esc(i.name)}</div>${E.artOf(i.d) ? artOf(i.d) : `<div class="em">${i.e}</div>`}${bigOf(i)}
 ${i.rules.map(r => `<div class="rl">${esc(r)}</div>`).join('')}
