@@ -156,7 +156,8 @@ const RULES = {
 // ---------- Rendering helpers ----------
 function bigOf(i) { return i.big == null ? '' : `<span class="bg">${esc(i.big)}</span>`; }
 // Illustrated frames per card kind (art/ui). Kinds without a frame keep the plain design.
-const FRAMES = { monster: 'art/ui/frame-monster.webp' };
+const FR = k => `art/ui/frame-${k}.webp`;
+const FRAMES = { monster: FR('monster'), class: FR('class'), curse: FR('curse'), booster: FR('door'), wander: FR('door'), event: FR('door'), equip: FR('gear'), oneshot: FR('potion'), levelup: FR('bonus'), chest: FR('bonus'), steal: FR('bonus') };
 const frameOf = i => FRAMES[i.kind] || null;
 function cardMini(c, o) {
   o = o || {}; const i = E.cardInfo(c, L);
