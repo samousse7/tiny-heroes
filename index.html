@@ -179,6 +179,20 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .tk.cur{z-index:4}.tk.cur .avi{filter:drop-shadow(0 0 4px #f5b83d) drop-shadow(0 0 2px #f5b83d)}
 .dtrack.strip .tt{font-size:12px;border-radius:7px}
 .dtrack.strip .tk{width:18px;height:18px;font-size:12px}.dtrack.strip .tk .avi{width:20px;height:20px}
+/* illustrated tower (wide screens) */
+.table.wt{min-height:min(330px,44vh)}
+.dtrack.art{padding:0;background:none;border:0;box-shadow:none;left:8px;top:8px;bottom:8px;transform:none}
+.dtrack.art .dtb{margin:0;height:100%;aspect-ratio:0.5391;background:center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px #000a)}
+.dtrack.art .tt{width:26px;height:18px;margin:-9px 0 0 -13px;background:none;border:0;border-radius:0;font:400 15px var(--t);color:#fff8e8aa;text-shadow:0 0 3px #000,0 1px 2px #000}
+.dtrack.art .tt.lit{color:#ffe08a;text-shadow:0 0 6px #f5b83d,0 1px 2px #000}
+.dtrack.art .tt.goal{font-size:16px}
+.dtrack.art .tk{width:0;height:0}
+.dtrack.art .tk i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;display:grid;place-items:center;font-style:normal;font-size:20px}
+.dtrack.art .tk .avi{width:30px;height:30px}
+/* stone tiles (phone strip) */
+.dtrack.strip .tt{background:url(art/ui/track-tile.webp) center/100% 100% no-repeat;border:0;color:#fff8e8cc;text-shadow:0 1px 2px #000}
+.dtrack.strip .tt.lit{color:#ffe08a;text-shadow:0 0 5px #f5b83d,0 1px 2px #000}
+.dtrack.strip .tt.goal{background-image:url(art/ui/track-goal.webp);transform:scale(1.25)}
 /* computer card pop-up */
 #cpop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:18;pointer-events:none}
 .cpop{display:grid;justify-items:center;gap:8px}
@@ -366,7 +380,7 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612122138';</script>
+<script>window.TH_VERSION = '202612122200';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>

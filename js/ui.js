@@ -173,14 +173,28 @@ function checkDice() {
 }
 
 // ---------- Dungeon track: levels 1..target as a path, one token per player ----------
+// Illustrated tower (art/ui/track-tower.webp): centre of each stepping stone, bottom to top, in % of the picture.
+const TOWER = { img: 'art/ui/track-tower.webp', aspect: 0.5391, plates: [[33.09,90.69],[68.49,82.47],[31.62,73.54],[68.48,65.6],[31.62,56.82],[68.47,49.09],[31.63,39.84],[68.5,32.64],[31.59,23.04],[68.44,18.86]] };
+function towerHTML(N) {
+  // the picture fills the table's height (CSS), so stones are placed in % of the picture
+  const plate = lv => TOWER.plates[N >= 10 ? lv - 1 : Math.round((lv - 1) * 9 / (N - 1))];
+  const top = Math.max(...G.players.map(p => p.level));
+  const tiles = Array.from({ length: N }, (_, k) => { const lv = k + 1, p = plate(lv); return `<div class="tt ${lv === N ? 'goal' : ''} ${lv <= top ? 'lit' : ''}" data-lv="${lv}" style="left:${p[0]}%;top:${p[1]}%">${lv}</div>`; }).join('');
+  const cnt = {}; G.players.forEach(pl => { const lv = Math.min(pl.level, N); cnt[lv] = (cnt[lv] || 0) + 1; });
+  const seen = {}; const toks = G.players.map((pl, i) => { const lv = Math.min(pl.level, N), k = (seen[lv] = (seen[lv] || 0) + 1) - 1, p = plate(lv), dx = (k - (cnt[lv] - 1) / 2) * 15;
+    return `<span class="tk ${G.cur === i ? 'cur' : ''}" data-pi="${i}" data-lv="${lv}" style="left:calc(${p[0]}% + ${dx}px);top:calc(${p[1]}% - ${12 + (k % 2) * 4}px)" title="${esc(pl.name)}"><i>${avHTML(avOf(i))}</i></span>`; }).join('');
+  return `<div class="dtrack tower art" role="img" aria-label="${t('trackT')}"><div class="dtb" style="background-image:url(${TOWER.img}${window.TH_VERSION ? '?v=' + window.TH_VERSION : ''})">${tiles}${toks}</div></div>`;
+}
+const artTower = () => G && window.innerWidth >= 760 && G.target >= 2 && G.target <= 10;
 function trackHTML() {
   const N = G.target, tower = window.innerWidth >= 760;
+  if (artTower()) return towerHTML(N);
   const cols = tower ? 2 : N, size = tower ? 34 : Math.min(30, Math.floor((Math.min(window.innerWidth, 700) - 60) / N) - 4), gap = tower ? 6 : 4;
   const pos = lv => { const i = lv - 1; if (!tower) return { x: i * (size + gap), y: 0 }; const row = Math.floor(i / cols), col = row % 2 === 0 ? i % cols : cols - 1 - (i % cols); return { x: col * (size + gap), y: (Math.ceil(N / cols) - 1 - row) * (size + gap) }; };
   const W = tower ? cols * size + (cols - 1) * gap : N * size + (N - 1) * gap, H = tower ? Math.ceil(N / cols) * (size + gap) - gap : size;
   const pts = Array.from({ length: N }, (_, k) => { const p = pos(k + 1); return `${p.x + size / 2},${p.y + size / 2}`; }).join(' ');
   const top = Math.max(...G.players.map(p => p.level));
-  const tiles = Array.from({ length: N }, (_, k) => { const lv = k + 1, p = pos(lv); return `<div class="tt ${lv === N ? 'goal' : ''} ${lv <= top ? 'lit' : ''}" data-lv="${lv}" style="left:${p.x}px;top:${p.y}px;width:${size}px;height:${size}px">${lv === N ? '🏆' : lv}</div>`; }).join('');
+  const tiles = Array.from({ length: N }, (_, k) => { const lv = k + 1, p = pos(lv); return `<div class="tt ${lv === N ? 'goal' : ''} ${lv <= top ? 'lit' : ''}" data-lv="${lv}" style="left:${p.x}px;top:${p.y}px;width:${size}px;height:${size}px">${lv === N ? '' : lv}</div>`; }).join('');
   const byLv = {}; const toks = G.players.map((pl, i) => { const lv = Math.min(pl.level, N), k = (byLv[lv] = (byLv[lv] || 0) + 1) - 1, p = pos(lv), o = [[-6, -6], [size - 16, -6], [-6, size - 16], [size - 16, size - 16]][k % 4];
     return `<span class="tk ${G.cur === i ? 'cur' : ''}" data-pi="${i}" data-lv="${lv}" style="left:${p.x + o[0]}px;top:${p.y + o[1]}px" title="${esc(pl.name)}">${avHTML(avOf(i))}</span>`; }).join('');
   return `<div class="dtrack ${tower ? 'tower' : 'strip'}" aria-label="${t('trackT')}"><div class="dtl">${t('trackT')}</div><div class="dtb" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}"><polyline points="${pts}"/></svg>${tiles}${toks}</div></div>`;
@@ -464,7 +478,7 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     else if (G.phase === 'end') { acts = `<button class="btn green" data-act="end">${t('endT')}</button>`; hint = t('endHint'); }
     else if (G.phase === 'discard') { hint = t('discardHint'); }
   }
-  return `<section class="table">${trackHTML()}${say}${mid}<div class="acts">${acts}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
+  return `<section class="table${artTower() ? ' wt' : ''}">${trackHTML()}${say}${mid}<div class="acts">${acts}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
 }
 
 // ---------- Overlays ----------
