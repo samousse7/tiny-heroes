@@ -287,12 +287,12 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 </style>
 
 <style>
-.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#0b1712e6;backdrop-filter:blur(3px)}
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#0b1712e6;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .ov.solid{background:var(--felt2)}
 .ov.title{background:#1b0f2a url(art/ui/title.webp) center/cover no-repeat;padding:0;place-items:stretch}
 .tbox{height:100%;width:100%;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;padding:max(18px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom))}
 .tbox .logo{width:min(600px,86vw);filter:drop-shadow(0 6px 10px #000c);animation:pop .7s ease-out}
-.tbox .acts{background:#1b0f2a99;backdrop-filter:blur(4px);padding:14px 18px;border-radius:22px;border:2px solid #f5b83d66}
+.tbox .acts{background:#1b0f2a99;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:14px 18px;border-radius:22px;border:2px solid #f5b83d66}
 @keyframes pop{0%{transform:scale(.6) translateY(-30px);opacity:0}70%{transform:scale(1.05)}100%{transform:none;opacity:1}}
 .btn.huge{font-size:30px;min-height:66px;padding:10px 48px}
 .ov.menu{background:linear-gradient(#1b0f2acc,#1b0f2af0),#1b0f2a url(art/ui/title.webp) center/cover no-repeat}
@@ -344,11 +344,11 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 <div id="toast"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612122112';</script>
-<script src="js/engine.js?v=202612122112"></script>
-<script src="expansions/manifest.js?v=202612122112"></script>
-<script src="js/sfx.js?v=202612122112"></script>
-<script src="js/ui.js?v=202612122112"></script>
+<script>window.TH_VERSION = '202612122125';</script>
+<script src="js/engine.js?v=202612122125"></script>
+<script src="expansions/manifest.js?v=202612122125"></script>
+<script src="js/sfx.js?v=202612122125"></script>
+<script src="js/ui.js?v=202612122125"></script>
 <script>
 setTimeout(function () {
   var app = document.getElementById('app'), ovl = document.getElementById('ovl');

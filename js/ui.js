@@ -1,4 +1,5 @@
-{
+// Wrapped in a function (not a bare { } block): older Safari loses outer variables in functions declared inside a block.
+(function () {
 const E = TinyHeroes;
 const SND = window.TinyHeroesSFX || { play() { }, unlock() { }, set() { } };
 const sfx = (n, a, delay) => { if (!S.sound) return; delay ? setTimeout(() => SND.play(n, a), delay) : SND.play(n, a); };
@@ -635,4 +636,4 @@ const bootTimer = setTimeout(() => bootFail('Timed out while loading'), 15000);
     render();
   } catch (err) { clearTimeout(bootTimer); bootFail(err); }
 })();
-}
+})();
