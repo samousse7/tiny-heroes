@@ -1,9 +1,9 @@
 # Tiny Heroes, Big Loot
 
-A silly two-player dungeon card game inspired by Munchkin. Open doors, fight monsters, grab loot, and be the first to reach level 10.
+A silly dungeon card game for 2 to 4 players, inspired by Munchkin. Open doors, fight monsters, grab loot, and be the first to reach level 10.
 
-- Play on one tablet with two players, or against the computer
+- 2 to 4 players on one tablet: any mix of people and computer players
 - 192 cards: monsters, curses, classes, pets, items, potions and more
-- English and French (newer cards are English only)
+- In English
 
 Play it here: https://samousse7.github.io/tiny-heroes/

@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tiny Heroes">
 <meta name="theme-color" content="#4e2c16">
-<meta name="claude:search" content="A two-player fantasy dungeon card game inspired by Munchkin, playable on one tablet or against the computer. Players open doors, fight silly monsters, collect treasure, pets and equipment, and race to level 10. Expansions can be switched on and off. Kid-friendly humour, cartoon cards on a green felt table.">
+<meta name="claude:search" content="A fantasy dungeon card game for 2 to 4 players inspired by Munchkin, playable on one tablet with any mix of people and computer players. Players open doors, fight silly monsters, collect treasure, pets and equipment, and race to level 10. Expansions can be switched on and off. Kid-friendly humour, cartoon cards on a green felt table.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 </style>
 <header>
   <h1 id="ttl">Tiny Heroes, Big Loot</h1>
-  <button class="hb" id="bLang" data-act="lang">FR</button>
+  <button class="hb" id="bSnd" data-act="snd" aria-label="sound on or off">🔊</button>
   <button class="hb" data-act="log" aria-label="log">📜</button>
   <button class="hb" id="bRules" data-act="rules">?</button>
   <button class="hb" id="bMenu" data-act="menu">☰</button>
@@ -147,6 +147,30 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 @keyframes dealin{0%{opacity:0;translate:0 -80px;scale:.4}100%{opacity:1;translate:0 0;scale:1}}
 /* level badge pop + floating number */
 .chip.lv{position:relative}
+/* 3-4 players: compact mats for the other players */
+.opps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
+.pl.mini{display:grid;gap:6px;padding:8px 10px;text-align:left;align-content:start;width:100%;cursor:pointer}
+.pl.mini .who{gap:8px;flex-wrap:nowrap}
+.pl.mini .who b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.mini .av{width:38px;height:38px;font-size:24px;flex:none}
+.pl.mini .chips{display:flex;gap:5px;flex-wrap:wrap}
+.pl.mini .chip{font-size:13px;padding:2px 8px}
+.pl.mini .slots{gap:3px}
+.pl.mini .slot{width:30px;height:32px;font-size:15px;border-width:1px}
+.pl.mini .slot .sl{display:none}
+.pl.mini .slot small{font-size:9px;right:1px;bottom:0}
+.pl.acting{border-color:var(--mint);box-shadow:0 0 0 2px #7be0a566,0 0 18px #7be0a544}
+.aitag{font-size:14px;opacity:.8}
+.matslots .slots{justify-content:center}
+.row .av{width:44px;height:44px;font-size:26px;flex:none}
+.row small{font-weight:700;opacity:.75}
+.row .good{color:#2f7a4f;font-weight:900}.row .mutd{opacity:.65;font-weight:800}
+/* setup seats */
+.seat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.seat.off .av,.seat.off input{opacity:.35}
+.seat input{font:800 16px Nunito;padding:10px 12px;border-radius:12px;border:2px solid #2a1a0e33;background:#fff;color:var(--ink);min-height:46px;width:100%}
+.seg.mini button{flex:none;min-height:40px;padding:4px 10px;font-size:14px}
+@media(max-width:600px){.opps{grid-template-columns:1fr;gap:5px}.pl.mini{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:6px 8px}.pl.mini .slots{display:none}.pl.mini .who b{font-size:15px}.seat{grid-template-columns:auto minmax(0,1fr)}.seat .seg{grid-column:1/-1}}
 .chip.lv.up{animation:chipup .7s cubic-bezier(.3,1.8,.5,1)}
 .chip.lv.down{animation:dshake .5s}
 .lvfloat{position:absolute;left:50%;top:-4px;font:400 20px var(--t);pointer-events:none;animation:floatup 1.4s ease-out both;white-space:nowrap}
@@ -305,6 +329,7 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 
 <script src="js/engine.js"></script>
 <script src="expansions/manifest.js"></script>
+<script src="js/sfx.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

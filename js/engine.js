@@ -1,4 +1,4 @@
-// ===== Tiny Heroes, Big Loot / Petits Héros, Gros Butin — engine =====
+// ===== Tiny Heroes, Big Loot: game engine =====
 const DEF = {};
 const DOOR_LIST = [], TR_LIST = [];
 let R = Math.random;
@@ -7,7 +7,7 @@ function setRandom(f) { R = f; }
 // Expansions call TinyHeroes.addExpansion({ id, name, icon, description, tags, cards: [...] }).
 // Card files use a friendly format (see EXPANSIONS.md); it is converted here to the engine's internal format.
 const EXP = {}, TAGS = {}, CLASSES = {}, WARN = [];
-const SLOT = { head: { fr: 'Chapeau', en: 'Headgear' }, armor: { fr: 'Armure', en: 'Armor' }, feet: { fr: 'Chaussures', en: 'Footgear' }, hand: { fr: 'Main', en: 'Hand' }, pet: { fr: 'Animal', en: 'Pet' } };
+const SLOT = { head: { en: 'Headgear' }, armor: { en: 'Armor' }, feet: { en: 'Footgear' }, hand: { en: 'Hand' }, pet: { en: 'Pet' } };
 const txt = v => v == null ? null : typeof v === 'string' ? { en: v } : v;
 const nm = (d, L) => d.n[L] || d.n.en;
 const tagName = (t, L) => TAGS[t] ? (TAGS[t][L] || TAGS[t].en) : t.charAt(0).toUpperCase() + t.slice(1);
@@ -81,102 +81,102 @@ const hasP = (p, t) => powersOf(p).some(x => x.t === t);
 const getP = (p, t) => powersOf(p).filter(x => x.t === t);
 function vsBonus(d, p) { const id = p.cls && DEF[p.cls.d] ? DEF[p.cls.d].cls : null; return d.sp && d.sp.vs && id ? (d.sp.vs[id] || 0) : 0; }
 function powerText(p, L) {
-  const fr = L === 'fr';
+  
   switch (p.t) {
-    case 'winTies': return fr ? 'Tu gagnes les égalités en combat.' : 'You win ties in combat.';
-    case 'discard': return fr ? `Dans ton combat : défausse jusqu'à ${p.max || 3} cartes de ta main, +${p.n || 2} pour chacune.` : `In your fight: discard up to ${p.max || 3} cards from your hand, +${p.n || 2} for each.`;
-    case 'flee': return fr ? `Tu fuis sur ${p.n} ou plus au lieu de 5.` : `You run away on a ${p.n} or more instead of 5.`;
-    case 'treasure': return fr ? `Quand tu gagnes un combat, pioche ${p.n || 1} trésor${(p.n || 1) > 1 ? 's' : ''} de plus.` : `When you win a fight, draw ${p.n || 1} extra treasure${(p.n || 1) > 1 ? 's' : ''}.`;
-    case 'bonus': return p.tag ? (fr ? `+${p.n} contre les monstres ${tagName(p.tag, L)}.` : `+${p.n} against ${tagName(p.tag, L)} monsters.`) : p.alone ? (fr ? `+${p.n} quand tu combats sans aide.` : `+${p.n} when you fight without help.`) : (fr ? `+${p.n} dans tous tes combats.` : `+${p.n} in all your fights.`);
+    case 'winTies': return 'You win ties in combat.';
+    case 'discard': return `In your fight: discard up to ${p.max || 3} cards from your hand, +${p.n || 2} for each.`;
+    case 'flee': return `You run away on a ${p.n} or more instead of 5.`;
+    case 'treasure': return `When you win a fight, draw ${p.n || 1} extra treasure${(p.n || 1) > 1 ? 's' : ''}.`;
+    case 'bonus': return p.tag ? (`+${p.n} against ${tagName(p.tag, L)} monsters.`) : p.alone ? (`+${p.n} when you fight without help.`) : (`+${p.n} in all your fights.`);
   }
   return '';
 }
 // ---------- Text ----------
 function effText(e, L) {
-  const fr = L === 'fr';
+  
   switch (e.t) {
-    case 'lvl': return fr ? `Perds ${e.n} niveau${e.n > 1 ? 'x' : ''}.` : `Lose ${e.n} level${e.n > 1 ? 's' : ''}.`;
-    case 'cards': return fr ? `Défausse ${e.n} carte${e.n > 1 ? 's' : ''} de ta main au hasard.` : `Discard ${e.n} random card${e.n > 1 ? 's' : ''} from your hand.`;
-    case 'best': return fr ? 'Perds ton meilleur objet équipé.' : 'Lose your best equipped item.';
-    case 'class': return fr ? 'Perds ta classe.' : 'Lose your class.';
-    case 'hiccup': return fr ? `−${e.n || 3} à ton prochain combat.` : `−${e.n || 3} in your next fight.`;
-    case 'steal': return fr ? 'Ton adversaire prend ton meilleur objet.' : 'Your opponent takes your best item.';
-    case 'drain': return fr ? 'Perds 1 niveau, ton adversaire le gagne.' : 'Lose 1 level and your opponent gains it.';
-    case 'gift': return fr ? `Donne ${e.n} carte${e.n > 1 ? 's' : ''} au hasard à ton adversaire.` : `Give ${e.n} random card${e.n > 1 ? 's' : ''} to your opponent.`;
-    case 'slot': return ({ head: fr ? 'Perds ton chapeau.' : 'Lose your headgear.', armor: fr ? 'Perds ton armure.' : 'Lose your armor.', feet: fr ? 'Perds tes chaussures.' : 'Lose your footgear.', hands: fr ? 'Perds tout ce que tu tiens en main.' : 'Lose everything in your hands.' })[e.s];
+    case 'lvl': return `Lose ${e.n} level${e.n > 1 ? 's' : ''}.`;
+    case 'cards': return `Discard ${e.n} random card${e.n > 1 ? 's' : ''} from your hand.`;
+    case 'best': return 'Lose your best equipped item.';
+    case 'class': return 'Lose your class.';
+    case 'hiccup': return `−${e.n || 3} in your next fight.`;
+    case 'steal': return 'The next player takes your best item.';
+    case 'drain': return 'Lose 1 level. The next player gains it.';
+    case 'gift': return `Give ${e.n} random card${e.n > 1 ? 's' : ''} to the next player.`;
+    case 'slot': return ({ head: 'Lose your headgear.', armor: 'Lose your armor.', feet: 'Lose your footgear.', hands: 'Lose everything in your hands.' })[e.s];
   }
   return '';
 }
 function spText(sp, L) {
-  const fr = L === 'fr', out = [];
-  if (sp.noEscape) out.push(fr ? 'Impossible de le fuir !' : 'You can\'t run away from it!');
-  if (sp.noHelp) out.push(fr ? 'Personne ne peut t\'aider contre lui.' : 'Nobody can help you against it.');
-  if (sp.vs) for (const [k, n] of Object.entries(sp.vs)) out.push(fr ? `+${n} contre la classe ${CLASSES[k] ? nm({ n: CLASSES[k] }, L) : k}.` : `+${n} against a ${CLASSES[k] ? nm({ n: CLASSES[k] }, L) : k}.`);
-  if (sp.esc) out.push(fr ? `${sp.esc > 0 ? '+' : '−'}${Math.abs(sp.esc)} à ton dé pour le fuir.` : `${sp.esc > 0 ? '+' : '−'}${Math.abs(sp.esc)} to your die to run away.`);
-  if (sp.free) out.push(fr ? `Ne poursuit pas les joueurs de niveau ${sp.free} ou moins : ils s'échappent.` : `Won't chase players of level ${sp.free} or less: they escape.`);
+  const out = [];
+  if (sp.noEscape) out.push('You can\'t run away from it!');
+  if (sp.noHelp) out.push('Nobody can help you against it.');
+  if (sp.vs) for (const [k, n] of Object.entries(sp.vs)) out.push(`+${n} against a ${CLASSES[k] ? nm({ n: CLASSES[k] }, L) : k}.`);
+  if (sp.esc) out.push(`${sp.esc > 0 ? '+' : '−'}${Math.abs(sp.esc)} to your die to run away.`);
+  if (sp.free) out.push(`Won't chase players of level ${sp.free} or less: they escape.`);
   return out;
 }
 // returns {type, rules:[lines], bad:[lines], flavor, gold}
 function cardInfo(c, L) {
-  const d = DEF[c.d || c], fr = L === 'fr', o = { name: nm(d, L), e: d.e, deck: d.deck, kind: d.kind, rules: [], bad: [], flavor: '', gold: d.gold || 0, d };
+  const d = DEF[c.d || c], o = { name: nm(d, L), e: d.e, deck: d.deck, kind: d.kind, rules: [], bad: [], flavor: '', gold: d.gold || 0, d };
   switch (d.kind) {
     case 'monster':
-      o.type = [fr ? 'Monstre' : 'Monster', ...d.tags.map(t => tagName(t, L)), fr ? `Niveau ${d.lvl}` : `Level ${d.lvl}`].join(' · ');
+      o.type = ['Monster', ...d.tags.map(t => tagName(t, L)), `Level ${d.lvl}`].join(' · ');
       o.big = d.lvl;
       o.rules = spText(d.sp, L);
       o.bad = d.bad.map(e => effText(e, L));
       o.flavor = d.fl[L] || d.fl.en;
-      o.reward = fr ? `${d.tr} trésor${d.tr > 1 ? 's' : ''} · ${d.lvl >= 10 ? 2 : 1} niveau${d.lvl >= 10 ? 'x' : ''}` : `${d.tr} treasure${d.tr > 1 ? 's' : ''} · ${d.lvl >= 10 ? 2 : 1} level${d.lvl >= 10 ? 's' : ''}`;
+      o.reward = `${d.tr} treasure${d.tr > 1 ? 's' : ''} · ${d.lvl >= 10 ? 2 : 1} level${d.lvl >= 10 ? 's' : ''}`;
       break;
     case 'booster':
-      o.type = fr ? 'Bonus de monstre' : 'Monster booster';
-      if (d.dbl) { o.big = '×2'; o.rules = [fr ? 'Joue-la sur un monstre : sa maman arrive ! Son niveau et ses trésors sont doublés.' : 'Play on a monster: its mom shows up! Its level and treasures are doubled.']; break; }
+      o.type = 'Monster booster';
+      if (d.dbl) { o.big = '×2'; o.rules = ['Play on a monster: its mom shows up! Its level and treasures are doubled.']; break; }
       o.big = (d.mod > 0 ? '+' : '−') + Math.abs(d.mod);
-      o.rules = [fr ? `Joue-la sur un monstre pendant un combat : ${d.mod > 0 ? '+' : '−'}${Math.abs(d.mod)} pour lui.` : `Play on a monster in any fight: ${d.mod > 0 ? '+' : '−'}${Math.abs(d.mod)} to it.`,
-        d.trMod > 0 ? (fr ? `Il donne ${d.trMod} trésor${d.trMod > 1 ? 's' : ''} de plus.` : `It gives ${d.trMod} more treasure${d.trMod > 1 ? 's' : ''}.`) : (fr ? 'Il donne 1 trésor de moins.' : 'It gives 1 less treasure.')];
+      o.rules = [`Play on a monster in any fight: ${d.mod > 0 ? '+' : '−'}${Math.abs(d.mod)} to it.`,
+        d.trMod > 0 ? (`It gives ${d.trMod} more treasure${d.trMod > 1 ? 's' : ''}.`) : ('It gives 1 less treasure.')];
       break;
     case 'curse':
-      o.type = fr ? 'Malédiction' : 'Curse';
-      o.rules = [fr ? 'Lance-la sur ton adversaire pendant ton tour. Si tu la pioches en ouvrant la porte, c\'est toi qui la prends !' : 'Throw it at your opponent during your turn. If you draw it when opening the door, it hits you!'];
+      o.type = 'Curse';
+      o.rules = ['Throw it at another player during your turn. If you draw it when opening the door, it hits you!'];
       o.bad = d.eff.map(e => effText(e, L));
       break;
     case 'class':
-      o.type = fr ? 'Classe' : 'Class';
-      o.rules = [...d.powers.map(p => powerText(p, L)), fr ? 'Une seule classe à la fois.' : 'Only one class at a time.'];
+      o.type = 'Class';
+      o.rules = [...d.powers.map(p => powerText(p, L)), 'Only one class at a time.'];
       break;
     case 'wander':
-      o.type = fr ? 'Surprise' : 'Surprise';
-      o.rules = [fr ? 'Pendant un combat : ajoute un monstre de ta main au combat !' : 'During a fight: add a monster from your hand to the fight!'];
+      o.type = 'Surprise';
+      o.rules = ['During a fight: add a monster from your hand to the fight!'];
       break;
     case 'equip':
-      o.type = fr ? `${SLOT[d.slot].fr}${d.slot === 'hand' ? (d.hands === 2 ? ' · 2 mains' : ' · 1 main') : ''}` : `${SLOT[d.slot].en}${d.slot === 'hand' ? (d.hands === 2 ? ' · 2 hands' : ' · 1 hand') : ''}`;
+      o.type = `${SLOT[d.slot].en}${d.slot === 'hand' ? (d.hands === 2 ? ' · 2 hands' : ' · 1 hand') : ''}`;
       o.big = '+' + d.bonus;
-      if (d.esc) o.rules.push(fr ? `+${d.esc} à ton dé pour fuir.` : `+${d.esc} to your die to run away.`);
-      if (d.vs) for (const [t, n] of Object.entries(d.vs)) o.rules.push(fr ? `+${n} de plus contre les monstres ${tagName(t, L)}.` : `+${n} more against ${tagName(t, L)} monsters.`);
-      if (d.slot === 'pet') o.rules.push(fr ? 'Un seul animal à la fois.' : 'Only one pet at a time.');
-      o.rules.push(fr ? 'Équipe-le pendant ton tour, hors combat.' : 'Equip it during your turn, outside a fight.');
+      if (d.esc) o.rules.push(`+${d.esc} to your die to run away.`);
+      if (d.vs) for (const [t, n] of Object.entries(d.vs)) o.rules.push(`+${n} more against ${tagName(t, L)} monsters.`);
+      if (d.slot === 'pet') o.rules.push('Only one pet at a time.');
+      o.rules.push('Equip it during your turn, outside a fight.');
       break;
     case 'oneshot':
-      o.type = fr ? 'Usage unique' : 'One use';
-      if (d.bonus) { o.big = '+' + d.bonus; o.rules = [fr ? `Pendant n'importe quel combat : +${d.bonus} pour le joueur ou pour un monstre.` : `During any fight: +${d.bonus} to the player or to a monster.`]; }
-      else o.rules = [{ invis: fr ? 'Quand tu fuis : tu t\'échappes à coup sûr de tous les monstres.' : 'When running away: you escape from every monster for sure.', reroll: fr ? 'Quand tu rates ta fuite : relance le dé.' : 'When you fail to run away: roll the die again.', shoo: fr ? 'Pendant ton combat : un monstre s\'endort et s\'en va. Pas de trésor, pas de niveau.' : 'In your fight: one monster falls asleep and leaves. No treasure, no level.' }[d.fx]];
+      o.type = 'One use';
+      if (d.bonus) { o.big = '+' + d.bonus; o.rules = [`During any fight: +${d.bonus} to the player or to a monster.`]; }
+      else o.rules = [{ invis: 'When running away: you escape from every monster for sure.', reroll: 'When you fail to run away: roll the die again.', shoo: 'In your fight: one monster falls asleep and leaves. No treasure, no level.' }[d.fx]];
       break;
     case 'levelup':
-      o.type = fr ? 'Gagne un niveau' : 'Go up a level';
+      o.type = 'Go up a level';
       o.big = '+1';
-      o.rules = [fr ? 'Pendant ton tour : gagne 1 niveau. Pas pour atteindre le niveau gagnant.' : 'During your turn: go up 1 level. Not for the winning level.'];
+      o.rules = ['During your turn: go up 1 level. Not for the winning level.'];
       break;
     case 'event':
-      o.type = fr ? 'Bonne surprise' : 'Lucky break';
-      o.rules = [(fr ? 'Si tu la pioches en ouvrant la porte, ou pendant ton tour : ' : 'When drawn opening the door, or during your turn: ') + d.fx.map(f => f.t === 'lvl' ? (fr ? 'gagne 1 niveau (pas le gagnant)' : 'go up 1 level (not the winning one)') : f.t === 'tr' ? (fr ? `pioche ${f.n} Trésor${f.n > 1 ? 's' : ''}` : `draw ${f.n} Treasure${f.n > 1 ? 's' : ''}`) : (fr ? `pioche ${f.n} Porte${f.n > 1 ? 's' : ''}` : `draw ${f.n} Door card${f.n > 1 ? 's' : ''}`)).join(fr ? ' et ' : ' and ') + '.'];
+      o.type = 'Lucky break';
+      o.rules = [('When drawn opening the door, or during your turn: ') + d.fx.map(f => f.t === 'lvl' ? ('go up 1 level (not the winning one)') : f.t === 'tr' ? (`draw ${f.n} Treasure${f.n > 1 ? 's' : ''}`) : (`draw ${f.n} Door card${f.n > 1 ? 's' : ''}`)).join(' and ') + '.'];
       break;
     case 'steal':
-      o.type = fr ? 'Chapardage' : 'Sneaky';
-      o.rules = [d.fx === 'hand' ? (fr ? 'Pendant ton tour : vole une carte au hasard dans la main de ton adversaire.' : 'During your turn: steal a random card from your opponent\'s hand.') : (fr ? 'Pendant ton tour : vole un objet équipé au hasard à ton adversaire.' : 'During your turn: steal a random equipped item from your opponent.')];
+      o.type = 'Sneaky';
+      o.rules = [d.fx === 'hand' ? ('During your turn: steal a random card from another player\'s hand.') : ('During your turn: steal a random equipped item from another player.')];
       break;
     case 'chest':
-      o.type = fr ? 'Trésor' : 'Treasure';
-      o.rules = [fr ? `Pendant ton tour : pioche ${d.draw || 2} cartes Trésor.` : `During your turn: draw ${d.draw || 2} Treasure cards.`];
+      o.type = 'Treasure';
+      o.rules = [`During your turn: draw ${d.draw || 2} Treasure cards.`];
       break;
   }
   { const cnt = new Map(); for (const b of o.bad) cnt.set(b, (cnt.get(b) || 0) + 1); o.bad = [...cnt].map(([b, n]) => n > 1 ? `${b} (×${n})` : b); }
@@ -189,7 +189,9 @@ function cardInfo(c, L) {
 const D = c => DEF[c.d];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
 function build(list, sets) { const out = []; for (const [id, n] of list) if (!sets || sets.includes(DEF[id].set)) for (let k = 0; k < n; k++) out.push({ u: id + '_' + k, d: id }); return shuffle(out); }
-const other = i => 1 - i;
+// players sit in a circle: next(G, i) is the player to the left
+const nextOf = (G, i) => (i + 1) % G.players.length;
+const others = (G, i) => { const out = []; for (let k = 1; k < G.players.length; k++) out.push((i + k) % G.players.length); return out; };
 
 function newGame(o) {
   const G = {
@@ -216,7 +218,8 @@ function clsOf(p) { return p.cls ? D(p.cls).cls : null; }
 function actor(G) {
   if (G.phase === 'over') return null;
   const cb = G.combat;
-  if (cb && (cb.stage === 'react' || cb.stage === 'help')) return other(G.cur);
+  if (cb && cb.stage === 'react') return cb.reactor;
+  if (cb && cb.stage === 'help') return cb.helpAsk;
   return G.cur;
 }
 const free = G => !G.combat && G.phase !== 'over';
@@ -228,7 +231,8 @@ function loseItem(G, p, c) {
   unslot(p, c);
   discard(G, c);
 }
-function applyEffects(G, pi, effs, src) {
+function applyEffects(G, pi, effs, src, by) {
+  const rcv = by != null ? by : nextOf(G, pi);
   const p = G.players[pi];
   for (const e of effs) {
     if (e.t === 'lvl') { const b = p.level; p.level = Math.max(1, p.level - e.n); log(G, 'lostLvl', { p: pi, n: b - p.level }); }
@@ -236,9 +240,9 @@ function applyEffects(G, pi, effs, src) {
     else if (e.t === 'best') { const g = gear(p).sort((a, b) => D(b).bonus - D(a).bonus)[0]; if (g) { loseItem(G, p, g); log(G, 'lostItem', { p: pi, c: g.d }); } else log(G, 'nothingLost', { p: pi }); }
     else if (e.t === 'class') { if (p.cls) { log(G, 'lostClass', { p: pi, c: p.cls.d }); discard(G, p.cls); p.cls = null; } else log(G, 'nothingLost', { p: pi }); }
     else if (e.t === 'hiccup') { p.hiccup = Math.max(hval(p), e.n || 3); log(G, 'hiccup', { p: pi, n: e.n || 3 }); }
-    else if (e.t === 'steal') { const g = gear(p).sort((a, b) => D(b).bonus - D(a).bonus)[0]; if (g) { unslot(p, g); G.players[other(pi)].hand.push(g); log(G, 'stealItem', { p: other(pi), q: pi, c: g.d }); } else log(G, 'nothingLost', { p: pi }); }
-    else if (e.t === 'drain') { const q = G.players[other(pi)]; if (p.level > 1) { p.level--; if (q.level + 1 < G.target) q.level++; log(G, 'drain', { p: pi, q: other(pi) }); } else log(G, 'nothingLost', { p: pi }); }
-    else if (e.t === 'gift') { let n = 0; for (let k = 0; k < e.n && p.hand.length; k++) { const i = Math.floor(R() * p.hand.length); G.players[other(pi)].hand.push(p.hand.splice(i, 1)[0]); n++; } log(G, 'gift', { p: pi, q: other(pi), n }); }
+    else if (e.t === 'steal') { const g = gear(p).sort((a, b) => D(b).bonus - D(a).bonus)[0]; if (g) { unslot(p, g); G.players[rcv].hand.push(g); log(G, 'stealItem', { p: rcv, q: pi, c: g.d }); } else log(G, 'nothingLost', { p: pi }); }
+    else if (e.t === 'drain') { const q = G.players[rcv]; if (p.level > 1) { p.level--; if (q.level + 1 < G.target) q.level++; log(G, 'drain', { p: pi, q: rcv }); } else log(G, 'nothingLost', { p: pi }); }
+    else if (e.t === 'gift') { let n = 0; for (let k = 0; k < e.n && p.hand.length; k++) { const i = Math.floor(R() * p.hand.length); G.players[rcv].hand.push(p.hand.splice(i, 1)[0]); n++; } log(G, 'gift', { p: pi, q: rcv, n }); }
     else if (e.t === 'slot') {
       const items = e.s === 'hands' ? [...p.eq.hands] : [p.eq[e.s]].filter(Boolean);
       if (!items.length) log(G, 'nothingLost', { p: pi });
@@ -300,12 +304,12 @@ function playEvent(G, pi, u) {
   if (!c || D(c).kind !== 'event' || !free(G) || G.cur !== pi) return { err: 'notNow' };
   take(p, u); log(G, 'event', { p: pi, c: c.d }); applyEvent(G, pi, c); discard(G, c); return { ok: 1 };
 }
-function playSteal(G, pi, u) {
-  const p = G.players[pi], q = G.players[other(pi)], c = p.hand.find(x => x.u === u);
+function playSteal(G, pi, u, target) {
+  const ti = target != null && target !== pi ? target : nextOf(G, pi), p = G.players[pi], q = G.players[ti], c = p.hand.find(x => x.u === u);
   if (!c || D(c).kind !== 'steal' || !free(G) || G.cur !== pi) return { err: 'notNow' };
   take(p, u); discard(G, c);
-  if (D(c).fx === 'hand') { if (q.hand.length) { const s = q.hand.splice(Math.floor(R() * q.hand.length), 1)[0]; p.hand.push(s); log(G, 'stealCard', { p: pi, q: other(pi) }); } else log(G, 'stealNone', { p: pi }); }
-  else { const g = gear(q); if (g.length) { const s = g[Math.floor(R() * g.length)]; unslot(q, s); p.hand.push(s); log(G, 'stealItem', { p: pi, q: other(pi), c: s.d }); } else log(G, 'stealNone', { p: pi }); }
+  if (D(c).fx === 'hand') { if (q.hand.length) { const s = q.hand.splice(Math.floor(R() * q.hand.length), 1)[0]; p.hand.push(s); log(G, 'stealCard', { p: pi, q: ti }); } else log(G, 'stealNone', { p: pi }); }
+  else { const g = gear(q); if (g.length) { const s = g[Math.floor(R() * g.length)]; unslot(q, s); p.hand.push(s); log(G, 'stealItem', { p: pi, q: ti, c: s.d }); } else log(G, 'stealNone', { p: pi }); }
   return { ok: 1 };
 }
 function sellValue(G, pi, us) { const p = G.players[pi]; return us.reduce((s, u) => { const c = p.hand.find(x => x.u === u); return s + (c ? D(c).gold || 0 : 0); }, 0); }
@@ -318,10 +322,11 @@ function sell(G, pi, us) {
   for (const u of us) discard(G, take(p, u));
   p.level += lv; log(G, 'sold', { p: pi, g: gold, n: lv }); return { ok: 1 };
 }
-function curseOpp(G, pi, u) {
+function curseOpp(G, pi, u, target) {
+  const ti = target != null && target !== pi ? target : nextOf(G, pi);
   const p = G.players[pi], c = p.hand.find(x => x.u === u);
   if (!c || D(c).kind !== 'curse' || !free(G) || G.cur !== pi || G.phase === 'discard') return { err: 'notNow' };
-  take(p, u); log(G, 'cursed', { p: pi, q: other(pi), c: c.d }); applyEffects(G, other(pi), D(c).eff, c); discard(G, c); return { ok: 1 };
+  take(p, u); log(G, 'cursed', { p: pi, q: ti, c: c.d }); applyEffects(G, ti, D(c).eff, c, pi); discard(G, c); return { ok: 1 };
 }
 function discardCard(G, pi, u) {
   const p = G.players[pi]; if (!free(G) || G.cur !== pi) return { err: 'notNow' };
@@ -357,7 +362,7 @@ function endTurn(G) {
   if (G.players[G.cur].hand.length > 5) { G.phase = 'discard'; return { ok: 1 }; }
   nextPlayer(G); return { ok: 1 };
 }
-function nextPlayer(G) { G.cur = other(G.cur); G.phase = 'start'; G.turn++; G.aiSkip = []; G.reveal = null; log(G, 'turn', { p: G.cur }); }
+function nextPlayer(G) { G.cur = nextOf(G, G.cur); G.phase = 'start'; G.turn++; G.aiSkip = []; G.reveal = null; log(G, 'turn', { p: G.cur }); }
 
 // ---------- Combat ----------
 function startCombat(G, c) { G.phase = 'combat'; G.combat = { ms: [{ c, mod: 0, tr: 0 }], pBonus: 0, wiz: 0, helper: null, asked: false, stage: 'act', fi: 0, roll: null, played: [], last: null }; }
@@ -394,7 +399,7 @@ function combatOptions(G, pi, c) {
   if (cb.stage === 'fleeFail' && pi === G.cur && d.fx === 'reroll') out.push('reroll');
   return out;
 }
-function hasReaction(G, pi) { const cb = G.combat; const save = cb.stage; cb.stage = 'react'; const r = G.players[pi].hand.some(c => { const o = combatOptions(G, pi, c); return o.some(x => x !== 'wiz'); }); cb.stage = save; return r; }
+function hasReaction(G, pi) { const cb = G.combat; const save = cb.stage, sr = cb.reactor; cb.stage = 'react'; cb.reactor = pi; const r = G.players[pi].hand.some(c => { const o = combatOptions(G, pi, c); return o.some(x => x !== 'wiz'); }); cb.stage = save; cb.reactor = sr; return r; }
 function afterPlay(G, pi) { const cb = G.combat; if (cb && cb.stage === 'react') cb.stage = 'act'; }
 function playCombat(G, pi, u, opt, extra) {
   const cb = G.combat, p = G.players[pi], c = p.hand.find(x => x.u === u);
@@ -426,17 +431,24 @@ function playCombat(G, pi, u, opt, extra) {
   return { ok: 1 };
 }
 function canAskHelp(G) { const cb = G.combat; return cb && cb.stage === 'act' && !cb.asked && cb.helper == null && !cb.ms.some(m => D(m.c).sp.noHelp); }
-function askHelp(G) { if (!canAskHelp(G)) return { err: 'notNow' }; G.combat.stage = 'help'; G.combat.asked = true; log(G, 'askHelp', { p: G.cur }); return { ok: 1 }; }
+function askHelp(G, target) { if (!canAskHelp(G)) return { err: 'notNow' }; const t = target != null && target !== G.cur ? target : nextOf(G, G.cur); G.combat.stage = 'help'; G.combat.helpAsk = t; G.combat.asked = true; log(G, 'askHelp', { p: G.cur, q: t }); return { ok: 1 }; }
 function answerHelp(G, yes) {
   const cb = G.combat; if (!cb || cb.stage !== 'help') return { err: 'notNow' };
-  cb.stage = 'act'; if (yes) cb.helper = other(G.cur); log(G, yes ? 'helps' : 'noHelp', { p: other(G.cur) }); return { ok: 1 };
+  const t = cb.helpAsk; cb.stage = 'act'; if (yes) cb.helper = t; log(G, yes ? 'helps' : 'noHelp', { p: t }); return { ok: 1 };
 }
 function fight(G) {
   const cb = G.combat; if (!cb || cb.stage !== 'act') return { err: 'notNow' };
-  if (cb.helper == null && winning(G) && hasReaction(G, other(G.cur))) { cb.stage = 'react'; cb.last = null; return { ok: 1 }; }
+  if (winning(G)) {
+    cb.rq = others(G, G.cur).filter(i => i !== cb.helper && hasReaction(G, i)); cb.aiDec = {};
+    if (cb.rq.length) { cb.stage = 'react'; cb.reactor = cb.rq.shift(); cb.last = null; return { ok: 1 }; }
+  }
   return resolve(G);
 }
-function pass(G) { const cb = G.combat; if (!cb || cb.stage !== 'react') return { err: 'notNow' }; return resolve(G); }
+function pass(G) {
+  const cb = G.combat; if (!cb || cb.stage !== 'react') return { err: 'notNow' };
+  while (cb.rq && cb.rq.length) { const n = cb.rq.shift(); if (hasReaction(G, n)) { cb.reactor = n; return { ok: 1 }; } }
+  return resolve(G);
+}
 function resolve(G) {
   const cb = G.combat, A = G.players[G.cur];
   cb.final = { p: pStr(G), m: mStr(G) };
@@ -508,7 +520,8 @@ function aiValue(c) { const d = D(c); return ({ monster: 3, booster: 4, curse: 4
 // performs one AI action; returns true if something happened
 function aiStep(G) {
   const pi = actor(G); if (pi == null) return false;
-  const p = G.players[pi], o = G.players[other(pi)], cb = G.combat;
+  const p = G.players[pi], cb = G.combat;
+  const leader = () => others(G, pi).sort((a, b) => G.players[b].level - G.players[a].level || strength(G.players[b]) - strength(G.players[a]))[0];
   const once = (c, kind) => { if (G.aiSkip.includes(c.u)) return false; if (R() < aiChance(G, kind)) return true; G.aiSkip.push(c.u); return false; };
   if (cb) {
     if (cb.stage === 'help') {
@@ -521,8 +534,9 @@ function aiStep(G) {
       if (!winning(G)) { pass(G); return true; }
       const A = G.players[G.cur], lv = cb.ms.reduce((s, m) => s + (D(m.c).lvl >= 10 ? 2 : 1), 0);
       const critical = A.level + lv >= G.target;
-      if (cb.aiDecided == null) cb.aiDecided = R() < aiChance(G, critical ? 'reactWin' : 'react');
-      if (!cb.aiDecided) { pass(G); return true; }
+      cb.aiDec = cb.aiDec || {};
+      if (cb.aiDec[pi] == null) cb.aiDec[pi] = R() < aiChance(G, critical ? 'reactWin' : 'react');
+      if (!cb.aiDec[pi]) { pass(G); return true; }
       const opts = [];
       for (const c of p.hand) { const d = D(c); const os = combatOptions(G, pi, c);
         if (os.includes('m0')) opts.push({ c, opt: 'm0', n: d.dbl ? D(cb.ms[0].c).lvl : d.kind === 'booster' ? d.mod : d.bonus });
@@ -546,7 +560,7 @@ function aiStep(G) {
       }
       const cloud = p.hand.find(c => D(c).fx === 'shoo');
       if (cloud && gap >= 4) { const i = cb.ms.reduce((b, m, k) => mLevel(G, m) > mLevel(G, cb.ms[b]) ? k : b, 0); playCombat(G, pi, cloud.u, 's' + i); return true; }
-      if (canAskHelp(G)) { cb.helper = other(pi); const w = winning(G); cb.helper = null; if (w) { askHelp(G); return true; } }
+      if (canAskHelp(G)) { const who = others(G, pi).find(h => { cb.helper = h; const w = winning(G); cb.helper = null; return w; }); if (who != null) { askHelp(G, who); return true; } }
       fight(G); return true;
     }
     if (cb.stage === 'flee') {
@@ -568,11 +582,11 @@ function aiStep(G) {
   for (const c of p.hand) if (D(c).kind === 'levelup' && p.level + 1 < G.target) { playLevelUp(G, pi, c.u); return true; }
   for (const c of p.hand) if (D(c).kind === 'chest') { playChest(G, pi, c.u); return true; }
   for (const c of p.hand) if (D(c).kind === 'event') { playEvent(G, pi, c.u); return true; }
-  for (const c of p.hand) if (D(c).kind === 'steal' && (D(c).fx === 'hand' ? o.hand.length : gear(o).length) && G.phase !== 'discard') { playSteal(G, pi, c.u); return true; }
+  for (const c of p.hand) if (D(c).kind === 'steal' && G.phase !== 'discard') { const t = others(G, pi).filter(i => D(c).fx === 'hand' ? G.players[i].hand.length : gear(G.players[i]).length).sort((a, b) => (D(c).fx === 'hand' ? G.players[b].hand.length - G.players[a].hand.length : strength(G.players[b]) - strength(G.players[a])))[0]; if (t != null) { playSteal(G, pi, c.u, t); return true; } }
   const junk = p.hand.filter(c => D(c).kind === 'equip' && !aiBetter(p, c));
   const jg = junk.reduce((s, c) => s + D(c).gold, 0);
   if (jg >= 1000 && p.level + 1 < G.target) { sell(G, pi, junk.map(c => c.u)); return true; }
-  for (const c of p.hand) if (D(c).kind === 'curse' && G.phase !== 'discard' && once(c, 'curse')) { curseOpp(G, pi, c.u); return true; }
+  for (const c of p.hand) if (D(c).kind === 'curse' && G.phase !== 'discard' && once(c, 'curse')) { curseOpp(G, pi, c.u, leader()); return true; }
   if (G.phase === 'start') { kickDoor(G); return true; }
   if (G.phase === 'afterDoor') {
     const s = strength(p) - hval(p);
@@ -584,6 +598,6 @@ function aiStep(G) {
   return false;
 }
 
-const API = { addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent, playSteal, nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip, unequip, canEquip, playLevelUp, playChest, sell, sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
+const API = { nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent, playSteal, nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip, unequip, canEquip, playLevelUp, playChest, sell, sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof window !== 'undefined') window.TinyHeroes = API;

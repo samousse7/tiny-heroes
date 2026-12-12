@@ -4,7 +4,7 @@
 // Every field is explained in EXPANSIONS.md. Card ids must be unique across all expansions.
 TinyHeroes.addExpansion({
   id: 'my-expansion',
-  name: 'My Expansion',               // or { en: '...', fr: '...' }
+  name: 'My Expansion',
   icon: '⭐',
   description: 'What this expansion adds.',
   tags: { frosty: 'Frosty' },          // new monster tags used below (optional)

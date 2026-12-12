@@ -1,11 +1,11 @@
-// Monster Mash: 110 extra cards (English only).
+// Monster Mash: 110 extra cards.
 // Expansion file for Tiny Heroes, Big Loot. See EXPANSIONS.md for every field.
 TinyHeroes.addExpansion({
   id: 'monster-mash',
-  name: {"en":"Monster Mash","fr":"Monster Mash"},
+  name: "Monster Mash",
   icon: '👾',
-  tags: {spooky: {en: "Spooky", fr: "Effrayant"}},
-  description: {"en":"More monsters, pets, sneaky cards and new classes.","fr":"Plus de monstres, des animaux, des vols et de nouvelles classes."},
+  tags: {spooky: "Spooky"},
+  description: "More monsters, pets, sneaky cards and new classes.",
   cards: [
     // ----- Door cards -----
     {id: "duck", kind: "monster", name: "Rubber Duck Bandit", emoji: "🦆", level: 1, treasure: 1, lose: [{t: "giveCards", n: 1}], flavor: "Squeak! Hand over the snacks."},

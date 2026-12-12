@@ -17,15 +17,13 @@ A good expansion for 2 players has at least 15 monsters, about 25 other Door car
 ```js
 TinyHeroes.addExpansion({
   id: 'vikings',                 // unique, same as the file name
-  name: 'Vikings',               // or { en: 'Vikings', fr: 'Vikings' }
+  name: 'Vikings',
   icon: '⚔️',                    // shown on every card of this set
   description: 'Longships, frost giants and very hairy helmets.',
   tags: { frosty: 'Frosty' },    // optional new monster tags (see "Tags")
   cards: [ /* cards */ ]
 });
 ```
-
-Names and text can be a plain string (English) or `{ en: '...', fr: '...' }`.
 
 ## Fields every card has
 
