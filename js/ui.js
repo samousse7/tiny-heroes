@@ -2,13 +2,16 @@
 const E = TinyHeroes;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const AVS = ['🦁', '🐼', '🦊', '🐸', '🐱', '🐻', '🐯', '🐵', '🦄', '🐲', '🐧', '🐨'];
+// Avatar pictures (art/ui). Animals without a picture show their emoji.
+const AVIMG = { '🦁': 'art/ui/avatar-lion.webp', '🐼': 'art/ui/avatar-panda.webp', '🦊': 'art/ui/avatar-fox.webp', '🐸': 'art/ui/avatar-frog.webp', '🐱': 'art/ui/avatar-cat.webp', '🐻': 'art/ui/avatar-bear.webp' };
+const avHTML = a => AVIMG[a] ? `<img class="avi" src="${AVIMG[a]}" alt="">` : a;
+const AVS = Object.keys(AVIMG);
 let G = null, L = 'en';
 // Card art: set "art" on a card in its expansion file, or list pictures in art/art.js. No art = emoji.
 const artOf = d => E.artOf(d) ? `<img class="art" src="${esc(E.artOf(d))}" alt="">` : `<span class="em">${d.e}</span>`;
 const multiSet = () => G && G.sets && G.sets.length > 1;
 let S = { mode: 'ai', names: ['', ''], av: ['🦁', '🐼'], target: 10, diff: 'easy', sets: null };
-const UI = { sheet: null, viewer: 0, handoff: null, revealSeen: null, sel: [], aiT: null, lastSay: 0, screen: 'setup', revealT: null };
+const UI = { sheet: null, viewer: 0, handoff: null, revealSeen: null, sel: [], aiT: null, lastSay: 0, screen: 'title', revealT: null };
 
 const store = {
   get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
@@ -39,7 +42,7 @@ const T = {
     winT: n => `${n} a gagné !`, winS: 'Quel héros ! Quel butin !', again: 'Rejouer', menu: 'Menu',
     setupT: 'Nouvelle partie', mode: 'Mode de jeu', vsAI: 'Contre l\'ordi', duo: '2 joueurs (même appareil)', names: 'Joueurs', p1: 'Joueur 1', p2: 'Joueur 2', ai: 'Ordi',
     length: 'Durée', short: 'Courte (niveau 7)', normal: 'Normale (niveau 10)', diffT: 'L\'ordi est…', easy: 'Gentil', hard: 'Malin', play: 'Jouer !', cont: 'Continuer la partie', tapAv: 'Touche l\'animal pour le changer.',
-    logT: 'Journal', langT: 'Langue', expT: 'Extensions', cardsW: 'cartes', needMon: 'Choisis des extensions avec au moins 10 monstres.', expWarn: n => `${n} problème(s) dans les extensions`, saveGone: 'Cette partie ne peut pas être reprise.', logB: '📜 Journal', rulesT: 'Les règles',
+    logT: 'Journal', langT: 'Langue', startB: 'C\'est parti !', back: 'Retour', expT: 'Extensions', cardsW: 'cartes', needMon: 'Choisis des extensions avec au moins 10 monstres.', expWarn: n => `${n} problème(s) dans les extensions`, saveGone: 'Cette partie ne peut pas être reprise.', logB: '📜 Journal', rulesT: 'Les règles',
     err: { notNow: 'Pas maintenant !', notWinLevel: 'Le dernier niveau se gagne en battant un monstre !', need1000: 'Il faut au moins 1000 pièces.' },
     slot: { head: 'chapeau', armor: 'armure', feet: 'pieds', hand: 'main', pet: 'animal', cls: 'classe' }, useEvent: 'Utiliser', stealB: n => `Voler ${n}`, help: n => `aidé par ${n}`
   },
@@ -64,7 +67,7 @@ const T = {
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
     setupT: 'New game', mode: 'Game mode', vsAI: 'Against the computer', duo: '2 players (same device)', names: 'Players', p1: 'Player 1', p2: 'Player 2', ai: 'Computer',
     length: 'Length', short: 'Short (level 7)', normal: 'Normal (level 10)', diffT: 'The computer is…', easy: 'Kind', hard: 'Sneaky', play: 'Play!', cont: 'Continue game', tapAv: 'Tap the animal to change it.',
-    logT: 'Log', langT: 'Language', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'The rules',
+    logT: 'Log', langT: 'Language', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'The rules',
     err: { notNow: 'Not now!', notWinLevel: 'The last level must be won by beating a monster!', need1000: 'You need at least 1000 gold.' },
     slot: { head: 'head', armor: 'armor', feet: 'feet', hand: 'hand', pet: 'pet', cls: 'class' }, useEvent: 'Use it', stealB: n => `Steal from ${n}`, help: n => `helped by ${n}`
   }
@@ -195,7 +198,7 @@ function playerPanel(pi, me) {
   const p = G.players[pi], av = (G.av || S.av)[pi];
   const n = p.hand.length;
   return `<section class="pl ${me ? 'me' : 'opp'} ${G.cur === pi ? 'turn' : ''}">
-<div class="who"><span class="av">${av}</span><b>${esc(p.name)}</b><span class="chip lv">${t('lv', p.level)}</span><span class="chip st">${t('str', E.strength(p))}</span>${E.hval(p) ? `<span class="chip">😵‍💫 −${E.hval(p)}</span>` : ''}
+<div class="who"><span class="av ${AVIMG[av] ? 'img' : ''}">${avHTML(av)}</span><b>${esc(p.name)}</b><span class="chip lv">${t('lv', p.level)}</span><span class="chip st">${t('str', E.strength(p))}</span>${E.hval(p) ? `<span class="chip">😵‍💫 −${E.hval(p)}</span>` : ''}
 ${me ? '' : `<span class="backs" aria-label="${t('cards', n)}">${'<span class="back"></span>'.repeat(Math.min(n, 8))}</span><span class="chip mut">${t('cards', n)}</span>`}</div>
 ${slotsHTML(pi)}
 ${me ? handHTML(pi) : ''}</section>`;
@@ -257,7 +260,7 @@ function tableHTML(v) {
   if (cb) {
     const A = G.players[G.cur], ps = E.pStr(G), ms = E.mStr(G), w = E.winning(G);
     mid = `<div class="fightzone">
-<div class="side"><span class="av">${(G.av || S.av)[G.cur]}</span><span class="pw">${ps}</span><span class="lb">${esc(A.name)}${cb.helper != null ? ' + ' + esc(pn(cb.helper)) : ''}</span></div>
+<div class="side"><span class="av ${AVIMG[(G.av || S.av)[G.cur]] ? 'img' : ''}">${avHTML((G.av || S.av)[G.cur])}</span><span class="pw">${ps}</span><span class="lb">${esc(A.name)}${cb.helper != null ? ' + ' + esc(pn(cb.helper)) : ''}</span></div>
 <span class="vs">VS</span>
 <div class="mons">${cb.ms.map(m => cardMini(m.c, { big: 1, lvl: E.mLevel(G, m), mod: m.mod, w: 'm' })).join('')}</div>
 ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class="lb">${t('monsters')}</span></div>` : ''}
@@ -272,7 +275,7 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     else if (cb.stage === 'fleeFail') { const m = cb.ms[cb.fi]; acts = `<button class="btn red" data-act="accept">${t('acceptB')}</button>`; hint = t('fleeFail', cb.roll) + ' ' + t('penalty') + ' ' + E.DEF[m.c.d].bad.map(x => E.effText(x, L)).join(' '); }
     if ((cb.stage === 'flee' || cb.stage === 'fleeFail') && cb.roll) mid += `<div class="die" data-k="${G.seq}">${'⚀⚁⚂⚃⚄⚅'[cb.roll - 1]}</div>`;
   } else {
-    mid = `<div class="piles"><div class="pile door"><span><i>🚪</i>${G.door.length}</span></div><div class="pile tr"><span><i>💰</i>${G.treasure.length}</span></div></div>`;
+    mid = `<div class="piles"><div class="pile door" aria-label="Door deck"><b>${G.door.length}</b></div><div class="pile tr" aria-label="Treasure deck"><b>${G.treasure.length}</b></div></div>`;
     if (G.phase === 'over') acts = `<button class="btn" data-act="again">${t('again')}</button>`;
     else if (!me) acts = `<div class="think">${isAI(a) ? t('think', pn(a)) : t('waitFor', pn(a))}</div>`;
     else if (G.phase === 'start') { acts = `<button class="btn" data-act="kick">${t('open')}</button>`; hint = t('startHint'); }
@@ -285,8 +288,9 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
 
 // ---------- Overlays ----------
 function overlayHTML() {
-  if (UI.screen === 'setup' || !G) return setupHTML();
   if (UI.screen === 'rules') return `<div class="ov"><div class="box">${RULES[L]}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
+  if (UI.screen === 'title') return titleHTML();
+  if (UI.screen === 'setup' || !G) return setupHTML();
   if (UI.sheet && UI.sheet.type === 'log') {
     return `<div class="ov" data-act="closeS"><div class="box" data-stop><h2>${t('logT')}</h2>${G.log.slice().reverse().map(e => `<div class="logl">${esc(logText(e))}</div>`).join('')}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   }
@@ -294,12 +298,12 @@ function overlayHTML() {
     return `<div class="ov" data-act="revealOk"><div class="sheet" style="justify-items:center"><div class="say">${esc(t('reveal', pn(G.cur)))}</div>${cardBig({ u: 'r', d: G.reveal.c }, 'flip')}<div class="acts"><button class="btn" data-act="revealOk">${t('ok')}</button></div></div></div>`;
   }
   if (G.phase === 'over') {
-    return `<div class="ov"><div class="box" style="text-align:center"><div style="font-size:80px">🏆</div><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div style="font-size:54px">${(G.av || S.av)[G.winner]}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
+    return `<div class="ov"><div class="box" style="text-align:center"><div style="font-size:80px">🏆</div><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML((G.av || S.av)[G.winner])}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
   }
   if (UI.handoff != null) {
     const a = UI.handoff, cb = G.combat;
     const why = cb && cb.stage === 'react' ? t('hoReact', pn(G.cur)) : cb && cb.stage === 'help' ? t('hoHelp', pn(G.cur)) : t('hoTurn');
-    return `<div class="ov solid"><div class="box" style="text-align:center"><div style="font-size:70px">${(G.av || S.av)[a]}</div><h2>${esc(t('hoGo', pn(a)))}</h2><p>${esc(why)}</p><p style="opacity:.7;font-size:14px">${t('hideHint')}</p><div class="acts"><button class="btn" data-act="handoff">${t('hoBtn')}</button></div></div></div>`;
+    return `<div class="ov solid"><div class="box" style="text-align:center"><div class="bigav">${avHTML((G.av || S.av)[a])}</div><h2>${esc(t('hoGo', pn(a)))}</h2><p>${esc(why)}</p><p style="opacity:.7;font-size:14px">${t('hideHint')}</p><div class="acts"><button class="btn" data-act="handoff">${t('hoBtn')}</button></div></div></div>`;
   }
   const sh = UI.sheet; if (!sh) return '';
   if (sh.type === 'card') {
@@ -322,19 +326,24 @@ function overlayHTML() {
 }
 function activeSets() { const all = Object.keys(E.EXP); const s = (S.sets || all).filter(x => all.includes(x)); return s.length ? s : all; }
 function monsterCount() { return activeSets().reduce((n, k) => n + E.EXP[k].monsters, 0); }
+function canContinue() { if (G && G.phase !== 'over') return 'closeSetup'; const sv = store.get('thbl.game'); return sv && sv.G && sv.G.phase !== 'over' ? 'resume' : null; }
+function titleHTML() {
+  const c = canContinue();
+  return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
+<div class="acts"><button class="btn huge" data-act="toSetup">${t('play')}</button>${c ? `<button class="btn green" data-act="${c}">${t('cont')}</button>` : ''}<button class="btn ghost" data-act="rules">${t('rulesT')}</button><button class="btn ghost" data-act="setL" data-v="${L === 'fr' ? 'en' : 'fr'}">${L === 'fr' ? 'English' : 'Français'}</button></div></div></div>`;
+}
 function setupHTML() {
   const saved = store.get('thbl.game');
   const seg = (k, opts) => `<div class="seg">${opts.map(([val, lbl]) => `<button class="${S[k] === val ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${val}">${lbl}</button>`).join('')}</div>`;
-  const nm = i => `<div class="namerow"><button class="av" data-act="av" data-i="${i}" aria-label="avatar">${S.av[i]}</button><input id="nm${i}" maxlength="14" value="${esc(S.names[i])}" placeholder="${esc(i === 1 && S.mode === 'ai' ? t('ai') : t(i ? 'p2' : 'p1'))}"></div>`;
-  return `<div class="ov solid"><div class="box"><h2>${t('title')}</h2>
-<div class="field"><label>${t('langT')}</label><div class="seg"><button class="${L === 'fr' ? 'on' : ''}" data-act="setL" data-v="fr">Français</button><button class="${L === 'en' ? 'on' : ''}" data-act="setL" data-v="en">English</button></div></div>
+  const nm = i => `<div class="namerow"><button class="av ${AVIMG[S.av[i]] ? 'img' : ''}" data-act="av" data-i="${i}" aria-label="avatar">${avHTML(S.av[i])}</button><input id="nm${i}" maxlength="14" value="${esc(S.names[i])}" placeholder="${esc(i === 1 && S.mode === 'ai' ? t('ai') : t(i ? 'p2' : 'p1'))}"></div>`;
+  return `<div class="ov menu"><div class="box"><h2>${t('setupT')}</h2>
 <div class="field"><label>${t('mode')}</label>${seg('mode', [['ai', t('vsAI')], ['duo', t('duo')]])}</div>
 <div class="field"><label>${t('names')}</label>${nm(0)}${nm(1)}<span style="font-size:13px;opacity:.7">${t('tapAv')}</span></div>
 <div class="field"><label>${t('expT')}</label>${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="row ${on ? 'on' : ''}" data-act="setX" data-v="${esc(x.id)}"><span class="e">${x.icon}</span><span>${esc(x.name[L] || x.name.en)}<br><small style="font-weight:700;opacity:.75">${esc(x.description[L] || x.description.en)}</small></span><span class="g">${x.door + x.treasure} ${t('cardsW')}</span></button>`; }).join('')}
 ${monsterCount() < 10 ? `<span class="warnx">${t('needMon')}</span>` : ''}${E.WARN.length ? `<details class="warnx"><summary>${t('expWarn', E.WARN.length)}</summary>${E.WARN.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : ''}</div>
 <div class="field"><label>${t('length')}</label>${seg('target', [[7, t('short')], [10, t('normal')]])}</div>
 ${S.mode === 'ai' ? `<div class="field"><label>${t('diffT')}</label>${seg('diff', [['easy', t('easy')], ['normal', t('hard')]])}</div>` : ''}
-<div class="acts"><button class="btn" data-act="play" ${monsterCount() < 10 ? 'disabled' : ''}>${t('play')}</button><button class="btn ghost" data-act="rules">${t('rulesT')}</button>${saved && saved.G && saved.G.phase !== 'over' && G == null ? `<button class="btn ghost" data-act="resume">${t('cont')}</button>` : ''}${G ? `<button class="btn ghost" data-act="closeSetup">${t('close')}</button>` : ''}</div></div></div>`;
+<div class="acts"><button class="btn" data-act="play" ${monsterCount() < 10 ? 'disabled' : ''}>${t('startB')}</button><button class="btn ghost" data-act="toTitle">${t('back')}</button></div></div></div>`;
 }
 
 // ---------- Main render ----------
@@ -408,7 +417,9 @@ document.addEventListener('click', ev => {
     case 'lang': L = L === 'fr' ? 'en' : 'fr'; save(); render(); break;
     case 'setL': for (const i of [0, 1]) { const e2 = document.getElementById('nm' + i); if (e2) S.names[i] = e2.value; } L = el.dataset.v; save(); render(); break;
     case 'rules': UI.prev = UI.screen; UI.screen = 'rules'; render(); break;
-    case 'menu': clearTimeout(UI.aiT); UI.screen = 'setup'; render(); break;
+    case 'menu': clearTimeout(UI.aiT); UI.screen = 'title'; render(); break;
+    case 'toSetup': UI.screen = 'setup'; render(); break;
+    case 'toTitle': UI.screen = 'title'; render(); break;
     case 'closeSetup': UI.screen = 'game'; render(); scheduleAI(); break;
     case 'closeS': if (UI.screen === 'rules') { UI.screen = UI.prev && UI.prev !== 'rules' ? UI.prev : (G ? 'game' : 'setup'); } UI.sheet = null; render(); break;
     case 'set': { const k = el.dataset.k; let val = el.dataset.v; if (k === 'target') val = +val; S[k] = val; for (const i of [0, 1]) { const e2 = document.getElementById('nm' + i); if (e2) S.names[i] = e2.value; } render(); break; }
