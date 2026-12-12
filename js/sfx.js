@@ -71,6 +71,7 @@
     power() { tone(300, 0, 0.3, { type: 'triangle', to: 900, vol: 0.1 }); tone(N.E6, 0.25, 0.2, { type: 'sine', vol: 0.05 }); },
     growl() { tone(90, 0, 0.5, { type: 'sawtooth', to: 70, vol: 0.12, lp: 500, vib: 18 }); noise(0, 0.4, { f: 300, q: 2, vol: 0.06 }); },
     fight() { tone(130, 0, 0.18, { to: 50, vol: 0.32 }); noise(0, 0.08, { f: 1500, q: 0.8, vol: 0.12 }); tone(130, 0.16, 0.18, { to: 50, vol: 0.22 }); },
+    deal() { noise(0, 0.11, { f: 1800, to: 4200, q: 1.2, vol: 0.09 }); tone(1400, 0.07, 0.05, { type: 'triangle', vol: 0.03 }); },
     whoosh() { noise(0, 0.4, { type: 'highpass', f: 400, to: 4000, vol: 0.12 }); },
     gameWin() { const m = [N.C5, N.C5, N.C5, N.C5, N.A4, N.B4, N.C5, N.B4, N.C5]; const d = [0.12, 0.12, 0.12, 0.35, 0.35, 0.35, 0.22, 0.12, 0.8]; let t = 0; m.forEach((f, i) => { tone(f, t, d[i] + 0.05, { type: 'square', vol: 0.06, lp: 2500 }); tone(f / 2, t, d[i] + 0.05, { type: 'triangle', vol: 0.06 }); t += d[i]; }); this.coins(4); }
   };

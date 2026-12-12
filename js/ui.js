@@ -169,6 +169,55 @@ function checkDice() {
   UI.diceStart = true;
 }
 
+// ---------- Draw animation: new hand cards fly in from their deck ----------
+function deckRect(deck) {
+  const el = document.querySelector(deck === 'door' ? '.pile.door' : '.pile.tr') || document.querySelector('.table');
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+function flyIn(c, k) {
+  const el = document.querySelector(`.pl.me .hand [data-u="${CSS.escape(c.u)}"]`); if (!el) return;
+  const from = deckRect(E.D(c).deck), r = el.getBoundingClientRect();
+  const dx = from.x - (r.left + r.width / 2), dy = from.y - (r.top + r.height / 2);
+  el.animate([
+    { transform: `translate(${dx}px,${dy}px) scale(.55) rotate(-14deg)`, opacity: .3 },
+    { transform: `translate(${dx * .35}px,${dy * .35 - 40}px) scale(1.12) rotate(4deg)`, opacity: 1, offset: .6 },
+    { transform: 'translate(0,-10px) scale(1.06)', offset: .85 },
+    { transform: 'none', opacity: 1 }
+  ], { duration: 720, delay: k * 150, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' });
+  sfx('deal', null, k * 150 + 60);
+}
+function flyBacks(pi, cards, k0) {
+  const tgt = document.querySelector(`.opps [data-i="${pi}"]`) || document.querySelector('.pl.opp'); if (!tgt) return;
+  const t = tgt.getBoundingClientRect();
+  cards.forEach((c, k) => {
+    const from = deckRect(E.D(c).deck), g = document.createElement('div');
+    g.className = 'flyback ' + (E.D(c).deck === 'door' ? 'door' : 'tr');
+    document.body.appendChild(g);
+    const a = g.animate([
+      { transform: `translate(${from.x - 30}px,${from.y - 40}px) scale(.9) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${t.left + t.width / 2 - 30}px,${t.top + t.height / 2 - 40}px) scale(.45) rotate(18deg)`, opacity: .2 }
+    ], { duration: 560, delay: (k0 + k) * 140, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'both' });
+    a.onfinish = () => g.remove(); setTimeout(() => g.remove(), 3000);
+  });
+}
+// compare each player's cards with what was last shown; wait while a full-screen overlay hides the board
+function animateDraws(v) {
+  if (!G || UI.screen !== 'game') return;
+  if ($('#ovl').children.length) return;
+  const seen = UI.handSeen || (UI.handSeen = {});
+  const calm = reducedMotion();
+  G.players.forEach((p, pi) => {
+    const now = new Set([...p.hand, ...E.gear(p), p.cls].filter(Boolean).map(c => c.u));
+    const prev = seen[pi];
+    if (prev && !calm) {
+      const fresh = p.hand.filter(c => !prev.has(c.u));
+      if (fresh.length) { if (pi === v) fresh.forEach((c, k) => flyIn(c, k)); else flyBacks(pi, fresh, 0); UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + fresh.length * 150 + 750); }
+    }
+    seen[pi] = now;
+  });
+}
+
 // ---------- Level-up burst (fight wins) and level badge pops ----------
 function lvlHTML() {
   const d = UI.lvl, av = avOf(d.p);
@@ -440,8 +489,9 @@ ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('dif
 // ---------- Main render ----------
 function render() {
   document.documentElement.lang = L;
-  $('#ttl').textContent = t('title'); document.title = t('title');
-  $('#bSnd').textContent = S.sound ? '🔊' : '🔇';
+  const ttl = $('#ttl'), snd = $('#bSnd');
+  if (ttl) ttl.textContent = t('title'); document.title = t('title');
+  if (snd) snd.textContent = S.sound ? '🔊' : '🔇';
   if (G) {
     const v = viewerIdx(), os = E.others(G, v);
     const top = os.length === 1 ? playerPanel(os[0], false) : `<div class="opps" style="--n:${os.length}">${os.map(miniMat).join('')}</div>`;
@@ -453,6 +503,7 @@ function render() {
     UI.shownLv = G.players.map(p => p.level);
   }
   if (UI.dice && UI.diceStart) { UI.diceStart = false; startDice(); }
+  if (G) animateDraws(viewerIdx());
   if (G && G.phase === 'over' && !UI.lvl && !UI.dice && UI.confetti !== G.seq) { UI.confetti = G.seq; confetti(); sfx('gameWin'); }
   // door reveal: creak, then the flip swish, then a little chime
   if (G && revealPending() && UI.revealSnd !== G.reveal.n) { UI.revealSnd = G.reveal.n; sfx('door'); sfx('flip', null, 560); sfx('reveal', null, 900); }
@@ -484,7 +535,7 @@ function scheduleAI() {
     return;
   }
   if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 3000); return; }
-  UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, 900);
+  UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, Math.max(900, (UI.animUntil || 0) - performance.now() + 100));
 }
 function run(res) {
   if (res && res.err) { toast(T[L].err[res.err] || res.err); render(); return; }
@@ -496,7 +547,7 @@ function validSave(g) {
   try { return [...g.door, ...g.treasure, ...g.dd, ...g.td, ...g.players.flatMap(p => [...p.hand, ...E.gear(p), p.cls])].every(ok) && (!g.combat || g.combat.ms.every(m => ok(m.c))); } catch (e) { return false; }
 }
 function startGame(resume) {
-  if (resume) { const s = store.get('thbl.game'); if (!s || !s.G || !validSave(s.G)) { store.del('thbl.game'); toast(t('saveGone')); render(); return; } G = s.G; UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.sfxSeen = G.seq; UI.shownLv = null; }
+  if (resume) { const s = store.get('thbl.game'); if (!s || !s.G || !validSave(s.G)) { store.del('thbl.game'); toast(t('saveGone')); render(); return; } G = s.G; UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.sfxSeen = G.seq; UI.shownLv = null; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set([...p.hand, ...E.gear(p), p.cls].filter(Boolean).map(c => c.u))])); }
   else {
     grabNames();
     const seats = activeSeats(), nAI = seats.filter(x => x.type === 'ai').length; let ki = 0;
@@ -504,7 +555,7 @@ function startGame(resume) {
     const nh = seats.filter(x => x.type === 'human').length;
     G = E.newGame({ names, sets: activeSets(), ai: seats.map(x => x.type === 'ai'), target: S.target, diff: S.diff, mode: nh > 1 ? 'duo' : 'ai', first: Math.floor(Math.random() * seats.length) });
     G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide;
-    UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0;
+    UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()]));
   }
   UI.screen = 'game'; UI.sheet = null; UI.handoff = null;
   { const a = E.actor(G), h = humans(); UI.viewer = h.includes(a) ? a : (h[0] || 0); }
@@ -568,9 +619,20 @@ const st = store.get('thbl.settings');
 if (st) { if (st.S) S = Object.assign(S, st.S); }
 SND.set(S.sound); fixSeats();
 $('#app').innerHTML = '<p class="think" style="text-align:center">Loading…</p>';
+const VER = window.TH_VERSION ? '?v=' + window.TH_VERSION : '';
+// if anything fails while starting, show a Reload button instead of staying on "Loading…"
+function bootFail(err) {
+  try { console.error(err); } catch (e) { }
+  $('#ovl').innerHTML = '';
+  $('#app').innerHTML = `<div class="box" style="margin:40px auto;text-align:center"><h2>Oops!</h2><p>The game didn't start properly. This usually happens right after an update.</p><div class="acts"><button class="btn" onclick="location.reload()">Reload</button><button class="btn ghost" onclick="try{localStorage.removeItem('thbl.settings')}catch(e){};location.reload()">Reset settings and reload</button></div><p style="font-size:12px;opacity:.6">${esc(String(err && err.message || err))}</p></div>`;
+}
+const bootTimer = setTimeout(() => bootFail('Timed out while loading'), 15000);
 (async () => {
-  for (const id of (E.manifest || ['core'])) if (!(await loadScript(`expansions/${id}.js`))) E.WARN.push(`Couldn't load expansions/${id}.js`);
-  await loadScript('art/art.js');
-  render();
+  try {
+    for (const id of (E.manifest || ['core'])) if (!(await loadScript(`expansions/${id}.js${VER}`))) E.WARN.push(`Couldn't load expansions/${id}.js`);
+    await loadScript(`art/art.js${VER}`);
+    clearTimeout(bootTimer);
+    render();
+  } catch (err) { clearTimeout(bootTimer); bootFail(err); }
 })();
 }

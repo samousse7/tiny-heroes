@@ -146,6 +146,8 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 @keyframes newlv{0%{transform:scale(0)}100%{transform:none}}
 @keyframes dealin{0%{opacity:0;translate:0 -80px;scale:.4}100%{opacity:1;translate:0 0;scale:1}}
 /* level badge pop + floating number */
+.flyback{position:fixed;left:0;top:0;width:60px;height:80px;background:center/contain no-repeat;z-index:15;pointer-events:none;filter:drop-shadow(0 4px 4px #0008)}
+.flyback.door{background-image:url(art/ui/back-door.webp)}.flyback.tr{background-image:url(art/ui/back-treasure.webp)}
 .chip.lv{position:relative}
 /* 3-4 players: compact mats for the other players */
 .opps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
@@ -327,9 +329,11 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 <div id="ovl"></div>
 <div id="toast"></div>
 
-<script src="js/engine.js"></script>
-<script src="expansions/manifest.js"></script>
-<script src="js/sfx.js"></script>
-<script src="js/ui.js"></script>
+<!-- version stamp: change it on each release so browsers fetch matching files -->
+<script>window.TH_VERSION = '202612122106';</script>
+<script src="js/engine.js?v=202612122106"></script>
+<script src="expansions/manifest.js?v=202612122106"></script>
+<script src="js/sfx.js?v=202612122106"></script>
+<script src="js/ui.js?v=202612122106"></script>
 </body>
 </html>
