@@ -21,7 +21,18 @@
     'c_class', 'c_sticky', 'wander', 'knight', 'wizard', 'rogue',
     'c_rain', 'c_wind', 'c_toast', 'c_pocket', 'c_rust', 'c_hiccup',
     'cape', 'shiny', 'slippers', 'boots', 'sneakers', 'woodsword',
-    'frisbee', 'wand', 'pan', 'fork', 'hammer', 'bow'
+    'frisbee', 'wand', 'pan', 'fork', 'hammer', 'bow',
+    // monster mash cards
+    'tophat', 'viking', 'flowers', 'garlic', 'raincoat', 'barrel',
+    'onesie', 'box', 'ballet', 'skates', 'rocket', 'umbrella',
+    'pony', 'cookie', 'icecream', 'chili', 'rainbow', 'firework',
+    'waterpistol', 'puppy', 'kitten', 'owl', 'turtle', 'hamster',
+    'flashlight', 'boomerang', 'teddy', 'trident', 'spoon', 'guitar',
+    'juice', 'bubble', 'smoke', 'horseshoe', 'lullaby', 'glove',
+    'sticker', 'teeth', 'puddles', 'pancakes', 'highfive', 'cupcake',
+    'c_slip', 'c_nap', 'net', 'bard', 'hunter', 'barbarian',
+    'mom', 'hungry', 'armored', 'tiny', 'e_fountain', 'e_nap',
+    'e_room', 'e_shop', 'e_picnic'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
