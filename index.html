@@ -78,6 +78,13 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .slot{width:54px;height:58px;border-radius:12px;background:#0004;border:2px dashed #ffffff33;display:grid;place-items:center;font-size:24px;position:relative;line-height:1}
 .slot.f{background:var(--cream);border:2px solid var(--gold);color:var(--ink)}
 .slot .ph{opacity:.35;font-size:20px}
+.slot .ph img{width:30px;height:30px;object-fit:contain;filter:grayscale(.6) brightness(1.4);display:block}
+.pl.mini .slot .ph img{width:18px;height:18px}
+.slot.f{padding:0}
+.slot img.sa{width:100%;height:100%;object-fit:cover;object-position:46% 60%;border-radius:9px;display:block}
+.slot.f small{background:#fff8e8e6;border-radius:6px;padding:0 3px;bottom:2px;right:2px}
+.slot.f .sl{z-index:1}
+.box img.trophy{width:170px;max-width:46vw;height:auto;display:block;margin:-6px auto 2px;filter:drop-shadow(0 6px 14px #0008);animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
 .slot small{position:absolute;bottom:1px;right:4px;font:900 13px Nunito;color:var(--ink)}
 .slot .sl{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:10px;background:#0b241d;color:#fff;padding:0 5px;border-radius:6px;white-space:nowrap;font-weight:800}
 .slot.cls{background:var(--plum);border-color:#b99be0;color:#fff}
@@ -380,7 +387,7 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612131350';</script>
+<script>window.TH_VERSION = '202612131355';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>

@@ -6,6 +6,7 @@ const sfx = (n, a, delay) => { if (!S.sound) return; delay ? setTimeout(() => SN
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 // Avatar pictures (art/ui). Animals without a picture show their emoji.
+const SLOTIMG = { '🎩': 'art/ui/slot-head.webp', '🧥': 'art/ui/slot-armor.webp', '🥾': 'art/ui/slot-feet.webp', '✋': 'art/ui/slot-hand.webp', '🐾': 'art/ui/slot-pet.webp', '⭐': 'art/ui/slot-class.webp' };
 const AVIMG = { '🦁': 'art/ui/avatar-lion.webp', '🐼': 'art/ui/avatar-panda.webp', '🦊': 'art/ui/avatar-fox.webp', '🐸': 'art/ui/avatar-frog.webp', '🐱': 'art/ui/avatar-cat.webp', '🐻': 'art/ui/avatar-bear.webp' };
 const avHTML = a => AVIMG[a] ? `<img class="avi" src="${AVIMG[a]}" alt="">` : a;
 const AVS = Object.keys(AVIMG);
@@ -348,7 +349,8 @@ ${i.gold ? `<div class="gd">💰 ${esc(t('gold', i.gold))}</div>` : ''}</div>`;
 }
 function slotsHTML(pi) {
   const p = G.players[pi], h = p.eq.hands, two = h.find(x => E.D(x).hands === 2);
-  const tile = (c, ph, lbl) => c ? `<button class="slot f ${E.D(c).kind === 'class' ? 'cls' : ''}" data-act="card" data-u="${esc(c.u)}" data-w="eq" data-o="${pi}"><span class="sl">${lbl}</span>${E.D(c).e}${E.D(c).bonus ? `<small>+${E.D(c).bonus}</small>` : ''}</button>` : `<div class="slot"><span class="sl">${lbl}</span><span class="ph">${ph}</span></div>`;
+  // filled slot: the card's picture (or its emoji); empty slot: a faded slot icon
+  const tile = (c, ph, lbl) => c ? `<button class="slot f ${E.D(c).kind === 'class' ? 'cls' : ''}" data-act="card" data-u="${esc(c.u)}" data-w="eq" data-o="${pi}"><span class="sl">${lbl}</span>${E.artOf(E.D(c)) ? `<img class="sa" src="${esc(E.artOf(E.D(c)))}" alt="">` : E.D(c).e}${E.D(c).bonus ? `<small>+${E.D(c).bonus}</small>` : ''}</button>` : `<div class="slot"><span class="sl">${lbl}</span><span class="ph">${SLOTIMG[ph] ? `<img src="${SLOTIMG[ph]}" alt="">` : ph}</span></div>`;
   const s = T[L].slot;
   return `<div class="slots">${tile(p.eq.head, '🎩', s.head)}${tile(p.eq.armor, '🧥', s.armor)}${tile(p.eq.feet, '🥾', s.feet)}${two ? tile(two, '✋', s.hand + ' ×2') : tile(h[0], '✋', s.hand) + tile(h[1], '✋', s.hand)}${tile(p.eq.pet, '🐾', s.pet)}${tile(p.cls, '⭐', s.cls)}</div>`;
 }
@@ -495,7 +497,7 @@ function overlayHTML() {
   if (UI.dice) return diceHTML();
   if (UI.lvl) return lvlHTML();
   if (G.phase === 'over') {
-    return `<div class="ov"><div class="box" style="text-align:center"><div style="font-size:80px">🏆</div><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
+    return `<div class="ov"><div class="box" style="text-align:center"><img class="trophy" src="art/ui/trophy.webp" alt="🏆"><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
   }
   if (UI.handoff != null) {
     const a = UI.handoff, cb = G.combat;
