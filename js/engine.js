@@ -598,6 +598,10 @@ function aiStep(G) {
   return false;
 }
 
-const API = { nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent, playSteal, nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip, unequip, canEquip, playLevelUp, playChest, sell, sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
+// Too many cards at the end of a turn: as soon as the hand is down to 5, whatever the player did
+// (discard, sell, equip, play a card), the turn passes on.
+function settleDiscard(G) { if (G && G.phase === 'discard' && G.players[G.cur].hand.length <= 5) nextPlayer(G); }
+function settled(fn) { return function (G) { const r = fn.apply(null, arguments); settleDiscard(G); return r; }; }
+const API = { nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof window !== 'undefined') window.TinyHeroes = API;
