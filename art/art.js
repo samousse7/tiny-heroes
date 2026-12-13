@@ -9,7 +9,9 @@
     // monster mash monsters
     'duck', 'mouse', 'worm', 'ant', 'chick', 'jelly', 'raccoon', 'parrot',
     'bee', 'candle', 'cactus', 'mummy', 'scorpion', 'pumpkin', 'shark', 'vampire',
-    'gorilla', 'boar', 'snake', 'storm'
+    'gorilla', 'boar', 'snake', 'storm', 'genie', 'eagle', 'stonehead', 'eyeball',
+    'snowman', 'lizard', 'captain', 'alien', 'ufo', 'clown', 'troll', 'volcano',
+    'whale', 'shadow', 'roboarm', 'tornado'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
