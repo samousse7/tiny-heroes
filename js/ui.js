@@ -59,6 +59,13 @@ const T = {
     hideHint: 'Pass the device. Cards are hidden.',
     reveal: n => `${n} opens the door…`,
     itip: '📲 Play offline: in Safari, tap Share then “Add to Home Screen”.',
+    pauseT: '⏸️ Paused', resumeB: '▶️ Resume', quitB: '🏠 Quit to title', quitHint: 'Your game is saved. Tap Continue on the title screen to come back.',
+    newB: '🆕 New game', newQ: 'Start a new game?', newWarn: 'This game will end and can\'t be continued.', newYes: 'Yes, new game', keepB: 'Keep playing', soundT: 'Sound', onW: 'On',
+    hallB: 'Hall of Heroes', setsShort: 'Card sets', hallT: '🏆 Hall of Heroes', hallEmpty: 'Finish a game to join the Hall of Heroes!', hallWins: (w, g) => `${w} win${w === 1 ? '' : 's'} · ${g} game${g === 1 ? '' : 's'}`,
+    hallBeat: n => `${n} monster${n === 1 ? '' : 's'} beaten`, hallBest: 'Biggest win', hallNone: 'No monster beaten yet',
+    presetsT: 'Quick start', pr1: 'Me vs the computer', pr2: '2 players, pass the iPad', pr3: '4 players, pass the iPad', moreB: 'More options',
+    quickB: '⚡ Quick play', inGameWarn: 'Starting a new game will end the game in progress.', changeB: 'Change players',
+    rulesT2: '📜 How to play', rtTurn: '🚪 Your turn', rtFight: '⚔️ Fighting', rtCards: '🃏 Cards', rtClass: '🎓 Classes',
     albB: 'Monster album', albT: '📖 Monster Album', albP: (f, n) => `Found ${f} of ${n} monsters`, albB2: n => `${n} beaten`, albNew: n => `📖 New in your album: ${n}!`,
     albBeat: n => `⭐ Beaten ${n === 1 ? 'once' : n + ' times'}`, albNot: 'Not beaten yet. Can you do it?', albHint: 'Open doors in the dungeon to meet monsters and fill your album!',
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
@@ -353,6 +360,7 @@ function fightFX(prev) {
   if (cb && !pend) cb.ms.forEach(m => albumSee(m.c.d));
   const won = fresh.find(e => e.k === 'win');
   if (won && !G.players[won.a.p].ai) (UI.lastMons || []).forEach(m => albumBeat(m.d));
+  if (won && (UI.lastMons || []).length) hallBeat(won.a.p, UI.lastMons.map(m => m.d));
   UI.lastMons = cb ? cb.ms.map(m => ({ u: m.c.u, d: m.c.d })) : [];
   // leaving monsters
   const gone = (prev || []).filter(m => !nowU.has(m.u));
@@ -609,10 +617,15 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
 
 // ---------- Overlays ----------
 function overlayHTML() {
+  if (UI.screen === 'hall') return hallHTML();
   if (UI.screen === 'album') return albumHTML();
-  if (UI.screen === 'rules') return `<div class="ov"><div class="box">${RULES[L]}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
+  if (UI.screen === 'rules') return rulesHTML();
   if (UI.screen === 'title') return titleHTML();
   if (UI.screen === 'setup' || !G) return setupHTML();
+  if (UI.sheet && UI.sheet.type === 'pause') return pauseHTML();
+  if (UI.sheet && UI.sheet.type === 'confirmNew') {
+    return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('newQ')}</h2><p>${t('newWarn')}</p><div class="acts"><button class="btn red" data-act="newGo">${t('newYes')}</button><button class="btn green" data-act="pause">${t('keepB')}</button></div></div></div>`;
+  }
   if (UI.sheet && UI.sheet.type === 'sets') {
     return `<div class="ov" data-act="closeS"><div class="box" data-stop><h2>${t('setsT')}</h2>${expSummary(G.sets || Object.keys(E.EXP))}${(G.sets || Object.keys(E.EXP)).filter(k => E.EXP[k]).map(k => { const x = E.EXP[k]; return `<div class="xrow on static"><span class="xchk">✓</span><span class="e">${x.icon}</span><span class="xt"><b>${esc(x.name[L] || x.name.en)}</b><small>${esc(x.description[L] || x.description.en)}</small></span><span class="xpill"><small>${x.door + x.treasure} ${t('cardsW')}</small></span></div>`; }).join('')}<p class="xhelp">${t('setsNew')}</p><div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   }
@@ -625,7 +638,7 @@ function overlayHTML() {
   if (UI.dice) return diceHTML();
   if (UI.lvl) return lvlHTML();
   if (G.phase === 'over') {
-    return `<div class="ov"><div class="box" style="text-align:center"><img class="trophy" src="art/ui/trophy.webp" alt="🏆"><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
+    return `<div class="ov"><div class="box" style="text-align:center"><img class="trophy" src="art/ui/trophy.webp" alt="🏆"><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="change">${t('changeB')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
   }
   if (UI.handoff != null) {
     const a = UI.handoff, cb = G.combat;
@@ -653,6 +666,92 @@ function overlayHTML() {
   }
   return '';
 }
+// ---------- Pause menu ----------
+function pauseHTML() {
+  const ai = G.players.some(p => p.ai);
+  const seg = (k, opts) => `<div class="seg">${opts.map(([val, lbl]) => `<button class="${S[k] === val ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${val}">${lbl}</button>`).join('')}</div>`;
+  const ids = (G.sets || Object.keys(E.EXP)).filter(k => E.EXP[k]);
+  return `<div class="ov pause"><div class="box"><h2>${t('pauseT')}</h2>
+<div class="pplayers">${G.players.map((p, i) => `<span class="pp ${i === G.cur ? 'cur' : ''}"><span class="av ${AVIMG[avOf(i)] ? 'img' : ''}">${avHTML(avOf(i))}</span><b>${esc(p.name)}</b><span class="lv">${t('lv', p.level)}</span></span>`).join('')}</div>
+<button class="btn huge pres" data-act="closeS">${t('resumeB')}</button>
+<div class="pgrid">
+<button class="pbtn" data-act="rules"><span>📜</span>${t('rulesT')}</button>
+<button class="pbtn" data-act="album"><span>📖</span>${t('albB')}</button>
+<button class="pbtn" data-act="hall"><span>🏆</span>${t('hallB')}</button>
+<button class="pbtn" data-act="sets"><span>${ids.map(k => E.EXP[k].icon).join('')}</span>${t('setsShort')}</button>
+</div>
+<div class="field"><label>${t('soundT')}</label><div class="seg"><button class="${S.sound ? 'on' : ''}" data-act="${S.sound ? 'noop' : 'snd'}">🔊 ${t('onW')}</button><button class="${S.sound ? '' : 'on'}" data-act="${S.sound ? 'snd' : 'noop'}">🔇 ${t('off')}</button></div></div>
+${ai ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div>` : ''}
+<div class="pquit"><button class="btn ghost" data-act="quit">${t('quitB')}</button><button class="btn ghost red-t" data-act="newAsk">${t('newB')}</button></div>
+<p class="xhelp">${t('quitHint')}</p></div></div>`;
+}
+
+// ---------- Hall of Heroes ----------
+// Saved on this device: games, wins, monsters beaten and the biggest monster beaten, per player name.
+const HALL = store.get('thbl.heroes') || {};
+function hallKey(i) { const p = G.players[i]; return (p.ai ? 'ai:' : 'p:') + (p.name || '').trim().toLowerCase(); }
+function hallRow(i) {
+  const k = hallKey(i), p = G.players[i];
+  const r = HALL[k] || (HALL[k] = { name: p.name, ai: !!p.ai, av: avOf(i), played: 0, wins: 0, beaten: 0, best: null });
+  r.name = p.name; r.av = avOf(i); return r;
+}
+function hallBeat(i, ids) {
+  const r = hallRow(i);
+  ids.forEach(id => { const d = E.DEF[id]; if (!d) return; r.beaten++; if (!r.best || d.lvl > r.best.lvl) r.best = { id, lvl: d.lvl }; });
+  store.set('thbl.heroes', HALL);
+}
+function hallGameOver() {
+  if (!G || G.phase !== 'over' || G.hallDone) return;
+  G.hallDone = true;
+  G.players.forEach((p, i) => { const r = hallRow(i); r.played++; if (i === G.winner) r.wins++; r.last = Date.now(); });
+  store.set('thbl.heroes', HALL); save();
+}
+function hallHTML() {
+  const rows = Object.values(HALL).filter(r => r.played || r.beaten).sort((a, b) => b.wins - a.wins || b.beaten - a.beaten || (b.best ? b.best.lvl : 0) - (a.best ? a.best.lvl : 0));
+  const medal = k => ['🥇', '🥈', '🥉'][k] || `<span class="hn">${k + 1}</span>`;
+  return `<div class="ov hall"><div class="box"><h2>${t('hallT')}</h2>
+${rows.length ? rows.map((r, k) => `<div class="hrow ${k === 0 ? 'top' : ''}"><span class="hm">${medal(k)}</span><span class="av ${AVIMG[r.av] ? 'img' : ''}">${avHTML(r.av)}</span>
+<span class="ht"><b>${esc(r.name)}${r.ai ? ' 🤖' : ''}</b><small>🏆 ${t('hallWins', r.wins, r.played)}</small><small>⚔️ ${t('hallBeat', r.beaten)}</small></span>
+${r.best && E.DEF[r.best.id] ? `<span class="hbest"><small>${t('hallBest')}</small><span class="hb2">${artOf(E.DEF[r.best.id])}<i>${r.best.lvl}</i></span><small>${esc(cn(r.best.id))}</small></span>` : `<span class="hbest none"><small>${t('hallNone')}</small></span>`}</div>`).join('') : `<p class="albhint">${t('hallEmpty')}</p>`}
+<div class="acts"><button class="btn" data-act="hallClose">${t('close')}</button></div></div></div>`;
+}
+
+// ---------- Picture rules ----------
+function rx(id, note) {
+  if (!E.DEF[id]) return '';
+  return `<div class="rx"><div class="rxc">${cardMini({ u: 'rx_' + id, d: id }, { w: 'show' })}</div>${note ? `<span>${note}</span>` : ''}</div>`;
+}
+function rulesHTML() {
+  const tab = UI.rTab || 'turn';
+  const tabs = [['turn', t('rtTurn')], ['fight', t('rtFight')], ['cards', t('rtCards')], ['class', t('rtClass')]];
+  const goal = (G && G.target) || S.target || 10;
+  let body = '';
+  if (tab === 'turn') body = `
+<div class="rgoal"><img src="art/ui/trophy.webp" alt=""><p><b>Goal:</b> be the first hero to reach <b>level ${goal}</b>. The very last level must be won by <b>beating a monster</b>.</p></div>
+<ol class="rsteps">
+<li><b>Get ready.</b> Put on your gear (1 headgear, 1 armor, 1 footgear, 2 hands, 1 pet), take a class, play bonus cards, or throw a curse at someone.<div class="rxs">${rx('cape', 'Gear makes you stronger')}${rx('cake', 'Bonus: up a level')}</div></li>
+<li><b>Open the door.</b> Flip the top Door card. A monster? Fight it! A curse? Ouch, it hits you. Anything else goes in your hand.<div class="rxs"><div class="rx"><div class="rxc"><img class="rback" src="art/ui/back-door.webp" alt=""></div><span>Door deck</span></div>${rx('bunny', 'A monster!')}</div></li>
+<li><b>No monster?</b> Fight a monster from your hand ("Look for trouble"), or loot the room: take a secret Door card.</li>
+<li><b>End your turn.</b> Keep 5 cards at most and discard the rest.</li></ol>`;
+  else if (tab === 'fight') body = `
+<p>Add up your <b>level</b> and your <b>gear bonuses</b>. The monster's strength is its <b>level</b>. You must be <b>stronger</b>: on a tie the monster wins (except for the Knight).</p>
+<div class="req"><span class="av img">${avHTML('🦁')}</span><span class="rq">Level <b>3</b></span><i>+</i>${rx('cape')}<span class="rq">+<b>2</b></span><i>=</i><span class="rq big">5</span><i>vs</i>${rx('pigeon')}<span class="rq big">2</span><span class="rwin">You win! ⭐</span></div>
+<ul class="rlist">
+<li><b>Everyone can join in.</b> Potions help a hero or a monster, boosters make a monster stronger, and a Surprise Monster can join the fight. Before you win, each other player gets a turn to try.<div class="rxs">${rx('fizzy', 'Potion')}${rx('giant', 'Monster booster')}${rx('wander', 'Surprise Monster')}</div></li>
+<li><b>Ask for help</b> once per fight. A helper adds their strength and gets 1 treasure if you win.</li>
+<li><b>Win:</b> go up 1 level per monster (2 for a level 10+ monster) and take the treasures shown.</li>
+<li><b>Lose:</b> run away! Roll the die: 5 or 6 and you escape. Otherwise the monster's penalty hits you.<div class="rxs"><div class="rx">${dieFace(5, 'small')}<span>5 or 6 = escape</span></div></div></li></ul>`;
+  else if (tab === 'cards') body = `<p>There are two decks: <b>Door</b> cards (monsters, curses, surprises) and <b>Treasure</b> cards (gear, potions, bonuses). Tap any card in the game to see what it does.</p>
+<div class="rgrid">${rx('bunny', '<b>Monster</b> Beat it to go up a level')}${rx('helmet', '<b>Gear</b> Wear it: its bonus counts in every fight')}${rx('puppy', '<b>Pet</b> One at a time, adds its bonus')}${rx('fizzy', '<b>Potion</b> Use once in a fight')}${rx('cake', '<b>Go up a level</b> Play it any time')}${rx('c_rain', '<b>Curse</b> Throw it at another hero')}${rx('giant', '<b>Booster</b> Makes a monster stronger')}${rx('e_fountain', '<b>Lucky break</b> A nice surprise')}${rx('glove', '<b>Sneaky</b> Steal a card or an item')}${rx('knight', '<b>Class</b> Gives you a special power')}</div>
+<p class="xhelp">👻 <b>Spooky</b> monsters: some gear and the Ghost Hunter are extra strong against them.</p>`;
+  else body = `<p>Take a class card to get a special power. You can only have one class at a time.</p>
+<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}</div>`;
+  return `<div class="ov rules"><div class="box"><h2>${t('rulesT2')}</h2>
+<div class="rtabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="rTab" data-v="${k}">${l}</button>`).join('')}</div>
+<div class="rbody">${body}</div>
+<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
+}
+
 function grabNames() { if (!S.seats) return; for (let i = 0; i < 4; i++) { const e2 = document.getElementById('nm' + i); if (e2) S.seats[i].name = e2.value; } }
 function activeSets() { const all = Object.keys(E.EXP); const s = (S.sets || all).filter(x => all.includes(x)); return s.length ? s : all; }
 function monsterCount() { return activeSets().reduce((n, k) => n + E.EXP[k].monsters, 0); }
@@ -665,16 +764,35 @@ function installTip() {
     return ios && !app && /(^|\.)github\.io$/.test(location.hostname);
   } catch (e) { return false; }
 }
+function quickSummary() {
+  fixSeats();
+  const seats = S.seats.filter(x => x.type !== 'off');
+  return `${seats.map(x => `<span class="qs">${avHTML(x.av)}<b>${esc(x.name.trim() || (x.type === 'ai' ? t('ai') : 'Player'))}</b></span>`).join('<i>vs</i>')}<span class="qx">${activeSets().map(k => E.EXP[k].icon).join('')} · ${S.target === 7 ? t('short') : t('normal')}</span>`;
+}
 function titleHTML() {
-  const c = canContinue();
+  const c = canContinue(), q = !c && S.played;
   return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
-<div class="acts"><button class="btn huge" data-act="toSetup">${t('play')}</button>${c ? `<button class="btn green" data-act="${c}">${t('cont')}</button>` : ''}<button class="btn ghost" data-act="rules">${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
+<div class="acts">${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button></div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
 // "Playing with 🏰 Core Set + 👾 Monster Mash · 192 cards · 60 monsters"
 function expSummary(ids) {
   const xs = ids.map(k => E.EXP[k]).filter(Boolean);
   const cards = xs.reduce((n, x) => n + x.door + x.treasure, 0), mons = xs.reduce((n, x) => n + x.monsters, 0);
   return `<div class="xsum"><span>${t('inDeck')}</span>${xs.map(x => `<b>${x.icon} ${esc(x.name[L] || x.name.en)}</b>`).join('<i>+</i>')}<small>${cards} ${t('cardsW')} · ${mons} ${t('monsW')}</small></div>`;
+}
+// which quick-start preset the seats match (1: me vs computer, 2: two people, 3: four people)
+function presetNow() {
+  fixSeats(); const ty = S.seats.map(x => x.type).join();
+  return ty === 'human,ai,off,off' ? 1 : ty === 'human,human,off,off' ? 2 : ty === 'human,human,human,human' ? 3 : 0;
+}
+function applyPreset(n) {
+  fixSeats(); grabNames();
+  const types = { 1: ['human', 'ai', 'off', 'off'], 2: ['human', 'human', 'off', 'off'], 3: ['human', 'human', 'human', 'human'] }[n];
+  S.seats.forEach((x, i) => { x.type = types[i]; });
+  const used = [];
+  S.seats.forEach(x => { if (x.type === 'off') return; if (used.includes(x.av)) x.av = AVS.find(a => !used.includes(a)) || x.av; used.push(x.av); });
+  if (n > 1) S.hide = true;
+  save();
 }
 function setupHTML() {
   fixSeats();
@@ -683,14 +801,24 @@ function setupHTML() {
     return `<div class="seat ${off ? 'off' : ''}"><button class="av ${AVIMG[x.av] ? 'img' : ''}" data-act="av" data-i="${i}" aria-label="avatar" ${off ? 'disabled' : ''}>${avHTML(x.av)}</button>
 <input id="nm${i}" maxlength="14" value="${esc(x.name)}" placeholder="${esc(x.type === 'ai' ? t('ai') : 'Player ' + (i + 1))}" ${off ? 'disabled' : ''}>
 <div class="seg mini">${opts.map(([v, l]) => `<button class="${x.type === v ? 'on' : ''}" data-act="seat" data-i="${i}" data-v="${v}">${l}</button>`).join('')}</div></div>`; };
+  const pr = presetNow();
+  const hasAI = activeSeats().some(x => x.type === 'ai'), twoH = activeSeats().filter(x => x.type === 'human').length > 1;
+  const moreSum = [twoH ? (S.hide ? t('hideOn') : t('hideOff')) : '', hasAI ? ({ relaxed: t('spRelaxed'), normal: t('spNormal'), fast: t('spFast') })[S.speed] : '', hasAI ? (S.diff === 'easy' ? t('easy') : t('hard')) : ''].filter(Boolean).join(' · ');
   return `<div class="ov menu"><div class="box"><h2>${t('setupT')}</h2>
+<div class="field"><label>${t('presetsT')}</label><div class="presets">
+<button class="${pr === 1 ? 'on' : ''}" data-act="preset" data-v="1"><span>${avHTML(S.seats[0].av)}<i>vs</i>🤖</span>${t('pr1')}</button>
+<button class="${pr === 2 ? 'on' : ''}" data-act="preset" data-v="2"><span>${avHTML(S.seats[0].av)}<i>vs</i>${avHTML(S.seats[1].av)}</span>${t('pr2')}</button>
+<button class="${pr === 3 ? 'on' : ''}" data-act="preset" data-v="3"><span class="four">${S.seats.map(x => avHTML(x.av)).join('')}</span>${t('pr3')}</button></div></div>
 <div class="field"><label>${t('names')}</label>${[0, 1, 2, 3].map(seatRow).join('')}<span style="font-size:13px;opacity:.7">${t('tapAv')}</span></div>
-${activeSeats().filter(x => x.type === 'human').length > 1 ? `<div class="field"><label>${t('hideT')}</label><div class="seg"><button class="${S.hide ? 'on' : ''}" data-act="hide" data-v="1">${t('hideOn')}</button><button class="${S.hide ? '' : 'on'}" data-act="hide" data-v="0">${t('hideOff')}</button></div></div>` : ''}
 <div class="field"><label>${t('expT')}</label>${expSummary(activeSets())}${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="xrow ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="setX" data-v="${esc(x.id)}"><span class="xchk">${on ? '✓' : ''}</span><span class="e">${x.icon}</span><span class="xt"><b>${esc(x.name[L] || x.name.en)}</b><small>${esc(x.description[L] || x.description.en)}</small></span><span class="xpill"><b>${on ? t('xOn') : t('xOff')}</b><small>${x.door + x.treasure} ${t('cardsW')}</small></span></button>`; }).join('')}<span class="xhelp">${t('xHelp')}</span>
 ${monsterCount() < 10 ? `<span class="warnx">${t('needMon')}</span>` : ''}${E.WARN.length ? `<details class="warnx"><summary>${t('expWarn', E.WARN.length)}</summary>${E.WARN.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : ''}</div>
 <div class="field"><label>${t('length')}</label>${seg('target', [[7, t('short')], [10, t('normal')]])}</div>
+<button class="morebtn ${UI.more ? 'open' : ''}" data-act="more"><span>⚙️ ${t('moreB')}</span><small>${esc(moreSum)}</small><b>${UI.more ? '▴' : '▾'}</b></button>
+${UI.more ? `<div class="morebox">${activeSeats().filter(x => x.type === 'human').length > 1 ? `<div class="field"><label>${t('hideT')}</label><div class="seg"><button class="${S.hide ? 'on' : ''}" data-act="hide" data-v="1">${t('hideOn')}</button><button class="${S.hide ? '' : 'on'}" data-act="hide" data-v="0">${t('hideOff')}</button></div></div>` : ''}
 ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div>` : ''}
 ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('diffT')}</label>${seg('diff', [['easy', t('easy')], ['normal', t('hard')]])}</div>` : ''}
+</div>` : ''}
+${canContinue() ? `<p class="warnx">${t('inGameWarn')}</p>` : ''}
 <div class="acts">${activeSeats().some(x => x.type === 'human') ? '' : `<span class="warnx">${t('needHuman')}</span>`}<button class="btn" data-act="play" ${monsterCount() < 10 || !activeSeats().some(x => x.type === 'human') ? 'disabled' : ''}>${t('startB')}</button><button class="btn ghost" data-act="toTitle">${t('back')}</button></div></div></div>`;
 }
 
@@ -720,6 +848,7 @@ function render() {
   }
   if (UI.dice && UI.diceStart) { UI.diceStart = false; startDice(); }
   if (G) { animateDraws(viewerIdx()); animateTrack(); fightFX(prevMons); }
+  if (G && G.phase === 'over') hallGameOver();
   if (G && G.phase === 'over' && !UI.lvl && !UI.dice && UI.confetti !== G.seq) { UI.confetti = G.seq; confetti(); sfx('gameWin'); }
   // door reveal: creak, then the flip swish, then a little chime
   if (G && revealPending() && UI.revealSnd !== G.reveal.n) { UI.revealSnd = G.reveal.n; sfx('door'); sfx('flip', null, 560); sfx('reveal', null, 900); }
@@ -745,7 +874,7 @@ function after() {
 function revealPending() { return G && G.reveal && G.reveal.n !== UI.revealSeen; }
 function scheduleAI() {
   clearTimeout(UI.aiT); UI.aiT = null;
-  if (!G || G.phase === 'over' || UI.screen !== 'game' || UI.dice || UI.lvl) return;
+  if (!G || G.phase === 'over' || UI.screen !== 'game' || UI.dice || UI.lvl || (UI.sheet && /^(pause|confirmNew)$/.test(UI.sheet.type))) return;
   const a = E.actor(G); if (a == null || !isAI(a)) {
     if (revealPending()) { clearTimeout(UI.revealT); UI.revealT = setTimeout(() => { if (revealPending()) { UI.revealSeen = G.reveal.n; render(); } }, 4200); }
     return;
@@ -770,7 +899,7 @@ function startGame(resume) {
     const names = seats.map(x => x.name.trim() || (x.type === 'ai' ? (nAI > 1 ? `${t('ai')} ${++ki}` : t('ai')) : `Player ${S.seats.indexOf(x) + 1}`));
     const nh = seats.filter(x => x.type === 'human').length;
     G = E.newGame({ names, sets: activeSets(), ai: seats.map(x => x.type === 'ai'), target: S.target, diff: S.diff, mode: nh > 1 ? 'duo' : 'ai', first: Math.floor(Math.random() * seats.length) });
-    G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide;
+    G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide; S.played = true;
     UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); UI.trackLv = null; UI.popQ = []; UI.popBusy = false;
   }
   UI.screen = 'game'; UI.sheet = null; UI.handoff = null;
@@ -788,15 +917,26 @@ document.addEventListener('click', ev => {
   const act = el.dataset.act, v = G ? viewerIdx() : 0;
   switch (act) {
     case 'snd': S.sound = !S.sound; SND.set(S.sound); save(); if (S.sound) sfx('levelSmall'); render(); break;
-    case 'rules': UI.prev = UI.screen; UI.screen = 'rules'; render(); break;
-    case 'menu': clearTimeout(UI.aiT); UI.screen = 'title'; render(); break;
-    case 'album': UI.albPrev = UI.screen; UI.screen = 'album'; UI.albSel = null; render(); break;
-    case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; render(); break;
+    case 'rules': UI.prev = UI.screen; UI.back = UI.sheet && UI.sheet.type === 'pause'; UI.sheet = null; UI.screen = 'rules'; render(); break;
+    case 'menu': clearTimeout(UI.aiT); if (G && UI.screen === 'game' && G.phase !== 'over') { UI.sheet = { type: 'pause' }; } else { UI.sheet = null; UI.screen = 'title'; } render(); break;
+    case 'pause': clearTimeout(UI.aiT); UI.sheet = { type: 'pause' }; render(); break;
+    case 'quit': clearTimeout(UI.aiT); UI.sheet = null; UI.screen = 'title'; render(); break;
+    case 'newAsk': UI.sheet = { type: 'confirmNew' }; render(); break;
+    case 'newGo': clearTimeout(UI.aiT); G = null; store.del('thbl.game'); UI.sheet = null; UI.screen = 'setup'; render(); break;
+    case 'hall': UI.hallPrev = UI.screen; UI.back = UI.sheet && UI.sheet.type === 'pause'; UI.screen = 'hall'; UI.sheet = null; render(); break;
+    case 'hallClose': UI.screen = UI.hallPrev && UI.hallPrev !== 'hall' ? UI.hallPrev : 'title'; if (UI.back) UI.sheet = { type: 'pause' }; UI.back = false; render(); break;
+    case 'quick': startGame(false); break;
+    case 'preset': applyPreset(+el.dataset.v); render(); break;
+    case 'more': grabNames(); UI.more = !UI.more; render(); break;
+    case 'rTab': UI.rTab = el.dataset.v; render(); { const o = $('#ovl .ov'); if (o) o.scrollTop = 0; } break;
+    case 'noop': break;
+    case 'album': UI.albPrev = UI.screen; UI.back = UI.sheet && UI.sheet.type === 'pause'; UI.sheet = null; UI.screen = 'album'; UI.albSel = null; render(); break;
+    case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; if (UI.back) UI.sheet = { type: 'pause' }; UI.back = false; render(); break;
     case 'albSel': UI.albSel = el.dataset.id || null; render(); break;
     case 'toSetup': UI.screen = 'setup'; render(); break;
     case 'toTitle': UI.screen = 'title'; render(); break;
     case 'closeSetup': UI.screen = 'game'; render(); scheduleAI(); break;
-    case 'closeS': if (UI.screen === 'rules') { UI.screen = UI.prev && UI.prev !== 'rules' ? UI.prev : (G ? 'game' : 'setup'); } UI.sheet = null; render(); break;
+    case 'closeS': { const wasRules = UI.screen === 'rules'; if (wasRules) { UI.screen = UI.prev && UI.prev !== 'rules' ? UI.prev : (G ? 'game' : 'title'); } const toPause = (wasRules && UI.back) || (UI.sheet && UI.sheet.type === 'sets' && UI.setsBack); UI.sheet = toPause ? { type: 'pause' } : null; UI.setsBack = false; if (wasRules) UI.back = false; render(); scheduleAI(); break; }
     case 'set': { const k = el.dataset.k; let val = el.dataset.v; if (k === 'target') val = +val; grabNames(); S[k] = val; render(); break; }
     case 'seat': { grabNames(); const x = S.seats[+el.dataset.i]; x.type = el.dataset.v; if (x.type !== 'off') { const used = S.seats.filter(y => y !== x && y.type !== 'off').map(y => y.av); if (used.includes(x.av)) x.av = AVS.find(a => !used.includes(a)) || x.av; } save(); render(); break; }
     case 'hide': grabNames(); S.hide = el.dataset.v === '1'; save(); render(); break;
@@ -804,7 +944,8 @@ document.addEventListener('click', ev => {
     case 'play': startGame(false); break;
     case 'setX': { grabNames(); const id = el.dataset.v, cur = activeSets(); S.sets = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]; if (!S.sets.length) S.sets = [id]; save(); render(); break; }
     case 'resume': startGame(true); break;
-    case 'again': G = null; UI.screen = 'setup'; store.del('thbl.game'); render(); break;
+    case 'again': G = null; store.del('thbl.game'); startGame(false); break;
+    case 'change': G = null; store.del('thbl.game'); UI.screen = 'setup'; render(); break;
     case 'lvlOk': closeLvl(); break;
     case 'diceOk': if (UI.dice && UI.dice.landed) closeDice(); break;
     case 'handoff': UI.viewer = UI.handoff; UI.handoff = null; render(); break;
@@ -827,12 +968,12 @@ document.addEventListener('click', ev => {
     case 'helpN': run(E.answerHelp(G, false)); break;
     case 'roll': run(E.rollFlee(G)); break;
     case 'accept': run(E.acceptBad(G)); break;
-    case 'sets': if (!G) break; UI.sheet = { type: 'sets' }; render(); break;
+    case 'sets': if (!G) break; UI.setsBack = !!(UI.sheet && UI.sheet.type === 'pause'); UI.sheet = { type: 'sets' }; render(); break;
     case 'log': case 'logS': if (!G) break; UI.sheet = { type: 'log' }; render(); break;
   }
 });
 window.addEventListener('resize', () => { clearTimeout(UI.rsT); UI.rsT = setTimeout(() => { if (G && UI.screen === 'game') render(); }, 200); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (UI.sheet || UI.screen === 'rules')) { UI.sheet = null; if (UI.screen === 'rules') UI.screen = G ? 'game' : 'setup'; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (UI.sheet || UI.screen === 'rules')) { UI.sheet = null; if (UI.screen === 'rules') UI.screen = G ? 'game' : 'title'; render(); scheduleAI(); } });
 
 // ---------- Boot: load expansions listed in expansions/manifest.js, then art/art.js ----------
 function loadScript(src) { return new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => res(true); sc.onerror = () => res(false); document.head.appendChild(sc); }); }

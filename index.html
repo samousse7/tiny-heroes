@@ -440,6 +440,81 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .hb.hsets[hidden]{display:none}
 header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:560px){header{gap:6px;padding:8px 10px}header .tlx{display:none}.hb{min-width:38px;padding:0 8px}.hb.hsets{font-size:15px;letter-spacing:0;padding:0 6px}}
+
+/* pause menu */
+.ov.pause>.box{max-width:520px}
+.pplayers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 12px}
+.pp{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:30px;background:#2a1a0e12;font-size:14px}
+.pp .av{width:34px;height:34px;font-size:22px}.pp .av .avi{width:34px;height:34px}
+.pp .lv{background:var(--gold);border-radius:10px;padding:1px 7px;font-weight:900;font-size:12px}
+.pp.cur{background:#f5b83d40;box-shadow:0 0 0 2px #f5b83d}
+.btn.pres{display:block;width:100%;margin:4px 0 14px}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pbtn{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;background:#4b2a6e14;border:2px solid #4b2a6e2e;font-weight:900;font-size:15px;text-align:left}
+.pbtn span{font-size:24px;letter-spacing:1px;flex:none}
+.pbtn:active{transform:scale(.97)}
+.pquit{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.pquit .btn{flex:1;font-size:17px;min-height:48px;padding:8px 12px}
+.btn.red-t{color:#a8322a}
+.ov.pause .xhelp{text-align:center;margin:8px 0 0}
+/* title: quick play + small buttons */
+.tbox .acts{flex-direction:column;align-items:center;gap:10px}
+.quick{display:grid;justify-items:center;gap:6px}
+.qsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;font-size:14px;color:#fff}
+.qs{display:inline-flex;align-items:center;gap:5px}.qs .avi{width:26px;height:26px}.qsum i{font-style:normal;opacity:.7;font-weight:900}
+.qx{flex-basis:100%;text-align:center;opacity:.85;font-weight:800}
+.tsub{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tsub .btn{font-size:17px;min-height:46px;padding:8px 14px}
+/* setup: presets + more options */
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.presets button{display:grid;justify-items:center;gap:6px;padding:10px 6px;border-radius:14px;background:#2a1a0e0d;border:3px solid #2a1a0e22;font-weight:900;font-size:13px;line-height:1.2;text-align:center}
+.presets button>span{display:flex;align-items:center;gap:3px;font-size:22px}
+.presets .avi{width:32px;height:32px}.presets .four .avi{width:24px;height:24px}
+.presets i{font-style:normal;font-size:11px;opacity:.6}
+.presets button.on{background:#4b2a6e22;border-color:var(--plum)}
+.morebtn{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#2a1a0e10;border:2px solid #2a1a0e22;font-weight:900;text-align:left}
+.morebtn small{flex:1;text-align:right;opacity:.65;font-weight:800}
+.morebtn b{font-size:16px}
+.morebox{padding:2px 4px 4px;border-left:3px solid #4b2a6e33;margin:4px 0 0 6px}
+/* hall of heroes */
+.hrow{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:#2a1a0e0d;margin:8px 0;border:2px solid #2a1a0e14}
+.hrow.top{background:#f5b83d33;border-color:#f5b83d}
+.hm{font-size:28px;width:34px;text-align:center;flex:none}.hm .hn{font:900 18px Nunito,sans-serif;opacity:.6}
+.hrow .av{width:50px;height:50px;flex:none}.hrow .av .avi{width:50px;height:50px}
+.ht{flex:1;display:grid;gap:2px}.ht b{font-size:17px}.ht small{font-weight:800;opacity:.8}
+.hbest{flex:none;display:grid;justify-items:center;gap:2px;width:96px;text-align:center}
+.hbest small{font-size:11px;font-weight:800;opacity:.75;line-height:1.1}
+.hb2{position:relative;width:84px;height:57px;border-radius:9px;overflow:hidden;border:2px solid #c9a46a;background:#efe6fa}
+.hb2 img.art{width:100%;height:100%;object-fit:cover;object-position:46% 60%}
+.hb2 .em{display:grid;place-items:center;height:100%;font-size:30px}
+.hb2 i{position:absolute;top:2px;right:2px;font:900 11px/18px Nunito,sans-serif;font-style:normal;min-width:18px;border-radius:9px;background:#5a2d82;color:#fff;text-align:center}
+.hbest.none{opacity:.6}
+@media(max-width:520px){.hrow{flex-wrap:wrap}.hbest{width:auto;grid-auto-flow:column;align-items:center;gap:8px;margin-left:44px}.hb2{width:64px;height:44px}}
+/* picture rules */
+.ov.rules>.box{max-width:760px}
+.rtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:sticky;top:-20px;z-index:3;margin:0 -20px;padding:8px 20px;background:linear-gradient(#fbefcf,#fbefcf 80%,#fbefcf00)}
+.rtabs button{min-height:44px;border-radius:12px;background:#2a1a0e14;font-weight:900;font-size:14px;padding:6px 8px;line-height:1.15}
+@media(max-width:560px){.rtabs{grid-template-columns:repeat(2,1fr)}}
+.rtabs button.on{background:var(--plum);color:#fff}
+.rbody p{margin:10px 0}
+.rgoal{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:#f5b83d26}
+.rgoal img{width:64px;flex:none}.rgoal p{margin:0}
+.rsteps,.rlist{padding-left:22px;display:grid;gap:12px}
+.rsteps li::marker{font:400 20px var(--t);color:var(--plum)}
+.rxs{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.rx{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12px;font-weight:800;line-height:1.2;max-width:120px}
+.rx b{display:block;font-size:13px}
+.rxc{pointer-events:none}
+.rx .card.fc{font-size:8.6px}
+.rx .rback{width:83px;height:110px;object-fit:contain;filter:drop-shadow(0 3px 2px #0008)}
+.rx .dface{width:56px;height:56px;font-size:7px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 8px;justify-items:center;margin:8px 0}
+.req{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;padding:12px;border-radius:16px;background:#4b2a6e12;margin:10px 0}
+.req .av{width:54px;height:54px}.req .av .avi{width:54px;height:54px}
+.req i{font-style:normal;font:400 24px var(--t);color:var(--plum)}
+.req .rq{font-weight:900}.req .rq b{font-size:20px}.req .rq.big{font:400 34px var(--t);color:var(--ink)}
+.req .rx .card.fc{font-size:7px}
+.rwin{flex-basis:100%;text-align:center;font:400 22px var(--t);color:#2f7a4f}
 .albbeat{margin:0;color:#fff;font-weight:900;font-size:18px;text-shadow:0 2px 4px #000}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--coral);color:#fff;padding:10px 18px;border-radius:14px;font-weight:900;box-shadow:0 6px 20px #0008;animation:bump .3s}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:21;overflow:hidden}
@@ -453,7 +528,7 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612131745';</script>
+<script>window.TH_VERSION = '202612131810';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>
