@@ -74,6 +74,13 @@ const T = {
     netErr: 'Could not connect. Check that this device is online and try again.', netLostT: '📶 Connection lost', netLostG: n => `Trying to reconnect to ${n}…`, netLostH: n => `Waiting for ${n} to come back…`,
     netLeave: '🚪 Leave online game', netLeaveQ: 'Leave the online game?', netLeaveW: 'The game will end on both devices.', netLeaveYes: 'Yes, leave', netLeft: n => `${n} left the game.`,
     netAgainWait: n => `Waiting for ${n} to start another game…`, netLobby: '⚙️ Change settings', netHint: 'Tip: keep both screens awake while you play.',
+    tradeB: '🤝 Trade', tradeT: n => `🤝 Trade with ${n}`, tGive: 'You give', tGet: n => `You ask ${n} for`, tGiveNone: 'You have no items to give.', tGetNone: n => `${n} is not wearing any items.`,
+    tWorn: 'worn', tSend: 'Send offer', tPick: 'Pick at least one item.', tWaitT: '🤝 Trade offer sent', tWait: n => `Waiting for ${n} to answer…`, tCancel: 'Cancel offer',
+    tOfferT: n => `🤝 ${n} offers a trade`, tYouGet: 'You get', tYouGive: 'You give', tNothing: 'Nothing (a gift!)', tAccept: '✅ Deal!', tDecline: '❌ No thanks',
+    tHint: 'Tip: tap another hero to trade items with them.',
+    netResumeT: '📶 Continuing online game', netResumeB: n => `📶 Continue online game with ${n}`, netRejoinB: n => `📶 Rejoin ${n}'s game`,
+    netCodeHelp: 'On the other device, tap “Rejoin” on the title screen, or “Play on 2 devices”, then “Join a game” with this code.',
+    netNoRoomRe: n => `${n}'s game isn't open yet. Ask ${n} to open Tiny Heroes and tap “Continue online game”, then try again.`,
     albB: 'Monster album', albT: '📖 Monster Album', albP: (f, n) => `Found ${f} of ${n} monsters`, albB2: n => `${n} beaten`, albNew: n => `📖 New in your album: ${n}!`,
     albBeat: n => `⭐ Beaten ${n === 1 ? 'once' : n + ' times'}`, albNot: 'Not beaten yet. Can you do it?', albHint: 'Open doors in the dungeon to meet monsters and fill your album!',
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
@@ -96,6 +103,8 @@ const LOG = {
     lostLvl: a => a.n ? `${pn(a.p)} loses ${a.n} level${a.n > 1 ? 's' : ''}.` : `${pn(a.p)} is already level 1, phew!`, lostCards: a => a.n ? `${pn(a.p)} loses ${a.n} card${a.n > 1 ? 's' : ''}.` : `${pn(a.p)} has no cards to lose.`,
     lostItem: a => `${pn(a.p)} loses ${cn(a.c)}.`, lostClass: a => `${pn(a.p)} is no longer a ${cn(a.c)}.`, nothingLost: a => `${pn(a.p)} has nothing to lose, phew!`, hiccup: a => `${pn(a.p)} is dazed: −${a.n || 3} in the next fight!`,
     event: a => `${pn(a.p)} uses ${cn(a.c)}!`, evLvl: a => `${pn(a.p)} goes up a level!`, evTr: a => `${pn(a.p)} draws ${a.n} treasure${a.n > 1 ? 's' : ''}.`, evDoor: a => `${pn(a.p)} draws ${a.n} Door card${a.n > 1 ? 's' : ''}.`,
+    offer: a => `${pn(a.p)} offers ${pn(a.q)} a trade.`, tradeNo: a => `${pn(a.p)} says no thanks to ${pn(a.q)}'s trade.`, tradeOff: a => `${pn(a.p)} cancels the trade offer.`, tradeGone: a => `The trade can't happen any more.`,
+    traded: a => `${pn(a.p)} and ${pn(a.q)} trade: ${a.give.map(cn).join(', ') || 'nothing'} for ${a.get.map(cn).join(', ') || 'nothing'}.`,
     stealCard: a => `${pn(a.p)} steals a card from ${pn(a.q)}!`, stealItem: a => `${pn(a.p)} swipes ${cn(a.c)} from ${pn(a.q)}!`, stealNone: a => `${pn(a.p)} finds nothing to steal.`,
     drain: a => `${pn(a.q)} steals a level from ${pn(a.p)}!`, gift: a => `${pn(a.p)} gives ${a.n} card${a.n > 1 ? 's' : ''} to ${pn(a.q)}.`,
     boostP: a => `${pn(a.p)} plays ${cn(a.c)}: +${a.n} for ${pn(a.q)}!`, boostM: a => `${pn(a.p)} plays ${cn(a.c)} on ${cn(a.m)}: ${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}!`,
@@ -294,7 +303,7 @@ ${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="t
 <div class="dtap">${esc(t('tapCont'))}</div></div></div>`;
 }
 function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
-const LOGSFX = { cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
+const LOGSFX = { traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
 // When a computer player plays a card, show it briefly in the middle of the board.
 const SHOWCARD = ['equips', 'becomes', 'levelUp', 'cursed', 'boostP', 'boostM', 'event', 'trouble'];
 function cardPop(e) {
@@ -506,7 +515,7 @@ function playerPanel(pi, me) {
   const n = p.hand.length;
   return `<section class="pl ${me ? 'me' : 'opp'} ${G.cur === pi ? 'turn' : ''}">
 <div class="who"><span class="av ${AVIMG[av] ? 'img' : ''}">${avHTML(av)}</span><b>${esc(p.name)}</b>${lvChip(pi)}<span class="chip st">${t('str', E.strength(p))}</span>${E.hval(p) ? `<span class="chip">😵‍💫 −${E.hval(p)}</span>` : ''}
-${me ? '' : `<span class="backs" aria-label="${t('cards', n)}">${'<span class="back"></span>'.repeat(Math.min(n, 8))}</span><span class="chip mut">${t('cards', n)}</span>`}</div>
+${me ? '' : `<span class="backs" aria-label="${t('cards', n)}">${'<span class="back"></span>'.repeat(Math.min(n, 8))}</span><span class="chip mut">${t('cards', n)}</span>${tradeOK(pi) ? `<button class="chip tradeb" data-act="tradeOpen" data-i="${pi}">${t('tradeB')}</button>` : ''}`}</div>
 ${slotsHTML(pi)}
 ${me ? handHTML(pi) : ''}</section>`;
 }
@@ -569,11 +578,40 @@ function targetHTML(sh) {
   }).join('');
   return `<div class="ov"><div class="box"><h2>${t(sh.kind === 'help' ? 'helpPick' : 'pickT')}</h2><div class="sheet">${rows}</div><div class="acts"><button class="btn ghost" data-act="closeS">${t('close')}</button></div></div></div>`;
 }
+// ---------- Trading ----------
+function tradeOK(i) { const v = viewerIdx(); return G && G.phase !== 'over' && i !== v && humans().includes(v) && E.canTrade(G, v, i); }
+function tradeRow(c, on, act, worn) {
+  const d = E.D(c), img = E.artOf(d);
+  return `<button class="row trow ${on ? 'on' : ''}" data-act="${act}" data-u="${esc(c.u)}">${img ? `<img class="ti" src="${esc(img)}" alt="">` : `<span class="e">${d.e}</span>`}<span><b>${esc(cn(c.d))}</b>${worn ? `<small> · ${t('tWorn')}</small>` : ''}</span>${d.bonus ? `<span class="g">+${d.bonus}</span>` : ''}<span class="tchk">${on ? '✓' : ''}</span></button>`;
+}
+function tradeHTML(sh) {
+  const v = viewerIdx(), o = sh.i, me = G.players[v], gearMe = new Set(E.gear(me).map(c => c.u));
+  const give = E.tradeGive(G, v), get = E.tradeGet(G, o), n = sh.give.length + sh.get.length;
+  return `<div class="ov"><div class="box"><h2>${t('tradeT', esc(pn(o)))}</h2>
+<div class="tcols"><div><h3>${t('tGive')}</h3><div class="sheet">${give.length ? give.map(c => tradeRow(c, sh.give.includes(c.u), 'tGiveT', gearMe.has(c.u))).join('') : `<p class="xhelp">${t('tGiveNone')}</p>`}</div></div>
+<div><h3>${t('tGet', esc(pn(o)))}</h3><div class="sheet">${get.length ? get.map(c => tradeRow(c, sh.get.includes(c.u), 'tGetT', true)).join('') : `<p class="xhelp">${t('tGetNone', esc(pn(o)))}</p>`}</div></div></div>
+<div class="acts"><button class="btn green" data-act="tradeSend" ${n ? '' : 'disabled'}>${t('tSend')}</button><button class="btn ghost" data-act="closeS">${t('close')}</button></div></div></div>`;
+}
+function offerHTML() {
+  const o = G.offer, loc = humans();
+  const find = u => [...G.players[o.from].hand, ...E.gear(G.players[o.from]), ...E.gear(G.players[o.to])].find(c => c.u === u);
+  const list = us => us.map(find).filter(Boolean);
+  const show = cs => cs.length ? `<div class="tcards">${cs.map(c => `<div class="rx">${cardMini(c, { w: 'show' })}</div>`).join('')}</div>` : `<p class="xhelp">${t('tNothing')}</p>`;
+  if (loc.includes(o.to)) {
+    return `<div class="ov"><div class="box toffer"><h2>${t('tOfferT', esc(pn(o.from)))}</h2>
+<div class="tcols"><div><h3>${t('tYouGet')}</h3>${show(list(o.give))}</div><div><h3>${t('tYouGive')}</h3>${show(list(o.get))}</div></div>
+<div class="acts"><button class="btn green" data-act="tradeYes">${t('tAccept')}</button><button class="btn red" data-act="tradeNo">${t('tDecline')}</button></div></div></div>`;
+  }
+  if (loc.includes(o.from)) {
+    return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('tWaitT')}</h2><div class="netspin"></div><p>${esc(t('tWait', pn(o.to)))}</p><div class="acts"><button class="btn ghost" data-act="tradeCancel">${t('tCancel')}</button></div></div></div>`;
+  }
+  return '';
+}
 function matHTML(i) {
   const p = G.players[i], av = avOf(i);
   return `<div class="ov" data-act="closeS"><div class="box" data-stop><div class="who" style="margin-bottom:10px"><span class="av ${AVIMG[av] ? 'img' : ''}">${avHTML(av)}</span><h2 style="margin:0">${esc(p.name)}</h2></div>
 <p><b>${t('lv', p.level)}</b> · ${t('str', E.strength(p))} · ${t('cards', p.hand.length)}${E.hval(p) ? ` · 😵‍💫 −${E.hval(p)}` : ''}</p>
-<div class="matslots">${slotsHTML(i)}</div><div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
+<div class="matslots">${slotsHTML(i)}</div><div class="acts">${tradeOK(i) ? `<button class="btn green" data-act="tradeOpen" data-i="${i}">${t('tradeB')}</button>` : ''}<button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
 }
 function findCard(u, w, o) {
   if (w === 'hand') return G.players[o].hand.find(c => c.u === u);
@@ -629,7 +667,7 @@ function overlayHTML() {
   if (UI.netMsg) return `<div class="ov"><div class="box" style="text-align:center"><h2>📶</h2><p><b>${esc(UI.netMsg)}</b></p><div class="acts"><button class="btn" data-act="netOk">${t('ok')}</button></div></div></div>`;
   if (G && G.online && NET.role && NET.status === 'lost' && UI.screen === 'game') {
     const other = netOther();
-    return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('netLostT')}</h2><div class="netspin"></div><p>${esc(NET.role === 'guest' ? t('netLostG', other) : t('netLostH', other))}</p><p class="xhelp">${t('netHint')}</p><div class="acts"><button class="btn ghost" data-act="netLeaveGo">${t('netLeave')}</button></div></div></div>`;
+    return `<div class="ov"><div class="box" style="text-align:center"><h2>${NET.resumed ? t('netResumeT') : t('netLostT')}</h2><div class="netspin"></div><p>${esc(NET.role === 'guest' ? t('netLostG', other) : t('netLostH', other))}</p>${NET.role === 'host' && NET.code ? `<div class="netcode"><small>${t('netCodeT')}</small><div class="codeboxes">${NET.code.split('').map(ch => `<b>${ch}</b>`).join('')}</div><p class="xhelp">${t('netCodeHelp')}</p></div>` : ''}${NET.err ? `<p class="warnx netwarn">${esc(NET.err)}</p>` : ''}<p class="xhelp">${t('netHint')}</p><div class="acts"><button class="btn ghost" data-act="netLeaveGo">${t('netLeave')}</button></div></div></div>`;
   }
   if (UI.screen === 'hall') return hallHTML();
   if (UI.screen === 'album') return albumHTML();
@@ -637,6 +675,8 @@ function overlayHTML() {
   if (UI.screen === 'title') return titleHTML();
   if (UI.screen === 'setup' || !G) return setupHTML();
   if (UI.sheet && UI.sheet.type === 'pause') return pauseHTML();
+  if (G && G.offer && UI.screen === 'game' && !UI.lvl && !UI.dice && !(UI.sheet && UI.sheet.type === 'pause')) { const h = offerHTML(); if (h) return h; }
+  if (UI.sheet && UI.sheet.type === 'trade') return tradeHTML(UI.sheet);
   if (UI.sheet && UI.sheet.type === 'confirmLeave') {
     return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('netLeaveQ')}</h2><p>${t('netLeaveW')}</p><div class="acts"><button class="btn red" data-act="netLeaveGo">${t('netLeaveYes')}</button><button class="btn green" data-act="pause">${t('keepB')}</button></div></div></div>`;
   }
@@ -716,7 +756,7 @@ function netReset() {
   clearInterval(NET.ping);
   try { NET.conn && NET.conn.close(); } catch (e) {}
   try { NET.peer && NET.peer.destroy(); } catch (e) {}
-  Object.assign(NET, { role: null, step: 'choose', code: '', status: '', err: '', peer: null, conn: null, rev: 0, guest: null, host: null, ping: null });
+  Object.assign(NET, { role: null, step: 'choose', code: '', status: '', err: '', peer: null, conn: null, rev: 0, guest: null, host: null, ping: null, rejoin: false });
 }
 function netErr(e) {
   console.warn('net', e && (e.type || e.message || e));
@@ -726,18 +766,35 @@ function netErr(e) {
 function watchPeer(peer) {
   peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed) setTimeout(() => { try { if (NET.peer === peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (x) {} }, 2000); });
 }
-function netHost() {
-  netReset(); NET.role = 'host'; NET.step = 'host'; NET.status = 'opening'; render();
+function newCode() { return Array.from({ length: 4 }, () => ROOM_ABC[Math.floor(Math.random() * ROOM_ABC.length)]).join(''); }
+function netHost() { netReset(); NET.role = 'host'; NET.step = 'host'; NET.status = 'opening'; render(); netOpenHost(null); }
+// open the room; a resumed game tries its old code for a while (the old link can take a few seconds to clear)
+function netOpenHost(pref) {
   loadPeer().then(() => {
     const open = tries => {
-      NET.code = Array.from({ length: 4 }, () => ROOM_ABC[Math.floor(Math.random() * ROOM_ABC.length)]).join('');
+      NET.code = pref && tries < 5 ? pref : newCode();
       const peer = new Peer(roomId(NET.code), peerOpts()); NET.peer = peer; watchPeer(peer);
-      peer.on('open', () => { if (NET.peer === peer) { NET.status = 'waiting'; netRender(); } });
+      peer.on('open', () => { if (NET.peer !== peer) return; if (!(G && G.online)) NET.status = 'waiting'; save(); netRender(); });
       peer.on('connection', c => { if (NET.peer === peer) netAttach(c); });
-      peer.on('error', e => { if (NET.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 5) { peer.destroy(); open(tries + 1); } else if (e.type !== 'peer-unavailable') netErr(e); });
+      peer.on('error', e => {
+        if (NET.peer !== peer) return;
+        if (e.type === 'unavailable-id' && tries < 8) { peer.destroy(); setTimeout(() => { if (NET.peer === peer) open(tries + 1); }, pref && tries < 4 ? 2500 : 0); }
+        else if (e.type !== 'peer-unavailable') netErr(e);
+      });
     };
     open(0);
   }).catch(netErr);
+}
+function netResume() {
+  const sv = store.get('thbl.online'); if (!sv || !sv.G) return;
+  netReset(); G = sv.G;
+  Object.assign(NET, { role: 'host', step: 'host', guest: sv.guest || null, rev: G.rev || 0, status: 'lost', resumed: true });
+  UI.screen = 'game'; UI.sheet = null; UI.handoff = null; UI.lvl = null; UI.dice = null; UI.popQ = []; UI.popBusy = false; UI.trackLv = null; UI.shownLv = null; UI.viewer = 0;
+  uiCarryOn(); render(); netOpenHost(sv.code);
+}
+function netRejoin() {
+  const sv = store.get('thbl.join'); if (!sv || !sv.code) return;
+  UI.screen = 'online'; netJoin(sv.code); NET.host = sv.host || null; NET.rejoin = true; netRender();
 }
 function netJoin(code) {
   code = (code || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -748,7 +805,7 @@ function netJoin(code) {
     peer.on('open', () => { if (NET.peer === peer) netConnect(); });
     peer.on('error', e => {
       if (NET.peer !== peer) return;
-      if (e.type === 'peer-unavailable') { if (G && G.online) { setTimeout(netRetry, 3000); return; } NET.status = ''; NET.err = t('netNoRoom'); netRender(); }
+      if (e.type === 'peer-unavailable') { if (G && G.online) { setTimeout(netRetry, 3000); return; } NET.status = ''; NET.err = NET.rejoin ? t('netNoRoomRe', netOther()) : t('netNoRoom'); netRender(); }
       else netErr(e);
     });
   }).catch(netErr);
@@ -765,7 +822,7 @@ function netAttach(c) {
   NET.conn = c;
   c.on('open', () => {
     if (NET.conn !== c) return;
-    NET.lastSeen = Date.now(); NET.status = 'connected'; NET.err = ''; clearTimeout(NET.retryT);
+    NET.lastSeen = Date.now(); NET.status = 'connected'; NET.err = ''; NET.resumed = false; clearTimeout(NET.retryT);
     clearInterval(NET.ping); NET.ping = setInterval(netTick, 2500);
     if (NET.role === 'guest') netSendRaw({ t: 'hello', name: myName(), av: S.seats[0].av, rev: NET.rev });
     netRender();
@@ -806,9 +863,11 @@ function netRecv(m) {
   }
   if (m.t === 'host' && NET.role === 'guest') { NET.host = m.host; netRender(); return; }
   if (m.t === 'lobby' && NET.role === 'guest') { // the host went back to the settings
+    store.del('thbl.join');
     G = null; UI.sheet = null; UI.lvl = null; UI.dice = null; UI.screen = 'online'; NET.step = 'join'; NET.rev = 0; netRender(); return;
   }
   if (m.t === 'bye') {
+    store.del('thbl.online'); store.del('thbl.join');
     const who = netOther(); NET.status = 'left'; clearInterval(NET.ping);
     if (G && G.online) { UI.netMsg = t('netLeft', who); render(); }
     else { netReset(); NET.step = 'choose'; NET.err = t('netLeft', who); netRender(); }
@@ -821,15 +880,17 @@ function netRecv(m) {
     applyRemote(first);
   }
 }
+function uiCarryOn() { UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.sfxSeen = G.seq; UI.fxSeen = G.seq; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set([...p.hand, ...E.gear(p), p.cls].filter(Boolean).map(c => c.u))])); }
 // show a game that arrived from the other device: same effects as a local move, without sending it back
 function applyRemote(first) {
   if (first) {
     const fresh = (G.rev || 0) <= 2;
     UI.screen = 'game'; UI.sheet = null; UI.handoff = null; UI.lvl = null; UI.dice = null; UI.popQ = []; UI.popBusy = false; UI.trackLv = null; UI.shownLv = null;
     if (fresh) { UI.revealSeen = null; UI.diceSeen = 0; UI.lvlSeen = 0; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); }
-    else { UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.sfxSeen = G.seq; UI.fxSeen = G.seq; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set([...p.hand, ...E.gear(p), p.cls].filter(Boolean).map(c => c.u))])); }
+    else uiCarryOn();
     UI.viewer = humans()[0] || 0;
   }
+  save();
   UI.remote = true;
   try { checkDice(); checkLvl(); checkLogSfx(); render(); } finally { UI.remote = false; }
   scheduleAI();
@@ -849,11 +910,11 @@ function netStartGame() {
 }
 function netToLobby() {
   if (NET.role !== 'host') return;
-  clearTimeout(UI.aiT); netSendRaw({ t: 'lobby' });
+  clearTimeout(UI.aiT); netSendRaw({ t: 'lobby' }); store.del('thbl.online');
   G = null; UI.sheet = null; UI.lvl = null; UI.dice = null; UI.screen = 'online'; NET.step = 'host'; NET.rev = 0; render();
 }
 function netLeave() {
-  netSendRaw({ t: 'bye' });
+  netSendRaw({ t: 'bye' }); store.del('thbl.online'); store.del('thbl.join');
   clearTimeout(UI.aiT);
   setTimeout(netReset, 300);
   if (G && G.online) G = null;
@@ -970,6 +1031,7 @@ function rulesHTML() {
 <li><b>Lose:</b> run away! Roll the die: 5 or 6 and you escape. Otherwise the monster's penalty hits you.<div class="rxs"><div class="rx">${dieFace(5, 'small')}<span>5 or 6 = escape</span></div></div></li></ul>`;
   else if (tab === 'cards') body = `<p>There are two decks: <b>Door</b> cards (monsters, curses, surprises) and <b>Treasure</b> cards (gear, potions, bonuses). Tap any card in the game to see what it does.</p>
 <div class="rgrid">${rx('bunny', '<b>Monster</b> Beat it to go up a level')}${rx('helmet', '<b>Gear</b> Wear it: its bonus counts in every fight')}${rx('puppy', '<b>Pet</b> One at a time, adds its bonus')}${rx('fizzy', '<b>Potion</b> Use once in a fight')}${rx('cake', '<b>Go up a level</b> Play it any time')}${rx('c_rain', '<b>Curse</b> Throw it at another hero')}${rx('giant', '<b>Booster</b> Makes a monster stronger')}${rx('e_fountain', '<b>Lucky break</b> A nice surprise')}${rx('glove', '<b>Sneaky</b> Steal a card or an item')}${rx('knight', '<b>Class</b> Gives you a special power')}</div>
+<p class="xhelp">🤝 <b>Trading:</b> outside fights, tap <b>Trade</b> on another hero to swap items. You can offer items from your hand or that you wear, and ask for items they wear.</p>
 <p class="xhelp">👻 <b>Spooky</b> monsters: some gear and the Ghost Hunter are extra strong against them.</p>`;
   else body = `<p>Take a class card to get a special power. You can only have one class at a time.</p>
 <div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}</div>`;
@@ -996,10 +1058,16 @@ function quickSummary() {
   const seats = S.seats.filter(x => x.type !== 'off');
   return `${seats.map(x => `<span class="qs">${avHTML(x.av)}<b>${esc(x.name.trim() || (x.type === 'ai' ? t('ai') : 'Player'))}</b></span>`).join('<i>vs</i>')}<span class="qx">${activeSets().map(k => E.EXP[k].icon).join('')} · ${S.target === 7 ? t('short') : t('normal')}</span>`;
 }
+function netTitleBtns() {
+  if (G || !netOK()) return '';
+  const on = store.get('thbl.online'), jn = store.get('thbl.join');
+  return (on && on.G ? `<button class="btn green" data-act="netResume">${esc(t('netResumeB', (on.guest && on.guest.name) || 'Player 2'))}</button>` : '')
+    + (jn && jn.code ? `<button class="btn green" data-act="netRejoin">${esc(t('netRejoinB', (jn.host && jn.host.name) || 'Player 1'))}</button>` : '');
+}
 function titleHTML() {
   const c = canContinue(), q = !c && S.played;
   return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
-<div class="acts">${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button>${netOK() ? `<button class="btn ghost" data-act="net">📶 ${t('netB')}</button>` : ''}</div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
+<div class="acts">${netTitleBtns()}${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button>${netOK() ? `<button class="btn ghost" data-act="net">📶 ${t('netB')}</button>` : ''}</div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
 // "Playing with 🏰 Core Set + 👾 Monster Mash · 192 cards · 60 monsters"
 function expSummary(ids) {
@@ -1089,7 +1157,13 @@ function confetti() {
 function toast(msg) { const el = $('#toast'); el.innerHTML = `<div class="toast">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => el.innerHTML = '', 2200); }
 
 // ---------- Flow ----------
-function save() { if (G && !G.online) store.set('thbl.game', { G, L }); store.set('thbl.settings', { S, L }); }
+function save() {
+  if (G && !G.online) store.set('thbl.game', { G, L });
+  // online games: the host keeps the whole game, the other device remembers how to rejoin
+  if (G && G.online && NET.role === 'host') { if (G.phase === 'over') store.del('thbl.online'); else store.set('thbl.online', { G, code: NET.code, guest: NET.guest, L }); }
+  if (G && G.online && NET.role === 'guest') { if (G.phase === 'over') store.del('thbl.join'); else store.set('thbl.join', { code: NET.code, host: NET.host, gid: G.gid }); }
+  store.set('thbl.settings', { S, L });
+}
 function after() {
   save();
   checkDice();
@@ -1159,6 +1233,14 @@ document.addEventListener('click', ev => {
     case 'more': grabNames(); UI.more = !UI.more; render(); break;
     case 'rTab': UI.rTab = el.dataset.v; render(); { const o = $('#ovl .ov'); if (o) o.scrollTop = 0; } break;
     case 'noop': break;
+    case 'netResume': netResume(); break;
+    case 'netRejoin': netRejoin(); break;
+    case 'tradeOpen': { const i = +el.dataset.i; if (!tradeOK(i)) break; UI.sheet = { type: 'trade', i, give: [], get: [] }; render(); break; }
+    case 'tGiveT': case 'tGetT': { const k = act === 'tGiveT' ? 'give' : 'get', u = el.dataset.u, sh = UI.sheet; sh[k] = sh[k].includes(u) ? sh[k].filter(x => x !== u) : [...sh[k], u]; render(); break; }
+    case 'tradeSend': { const sh = UI.sheet; UI.sheet = null; run(E.offerTrade(G, viewerIdx(), sh.i, sh.give, sh.get)); break; }
+    case 'tradeYes': run(E.answerTrade(G, true)); break;
+    case 'tradeNo': run(E.answerTrade(G, false)); break;
+    case 'tradeCancel': run(E.cancelTrade(G, G.offer ? G.offer.from : -1)); break;
     case 'net': UI.screen = 'online'; if (!NET.role) NET.step = 'choose'; render(); break;
     case 'netHost': grabNames(); netHost(); break;
     case 'netJoinStep': grabNames(); netReset(); NET.step = 'join'; NET.role = null; render(); break;

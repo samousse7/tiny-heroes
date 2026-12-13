@@ -220,6 +220,7 @@ function actor(G) {
   const cb = G.combat;
   if (cb && cb.stage === 'react') return cb.reactor;
   if (cb && cb.stage === 'help') return cb.helpAsk;
+  if (G.offer) return G.offer.to; // a trade offer waits for its answer
   return G.cur;
 }
 const free = G => !G.combat && G.phase !== 'over';
@@ -598,10 +599,51 @@ function aiStep(G) {
   return false;
 }
 
+// ---------- Trading ----------
+// Outside fights, a hero can offer items (from their hand or worn) for items the other hero is wearing.
+// Cards in hands stay secret, so you can only ask for what you can see.
+const TRADE_KINDS = ['equip', 'oneshot'];
+function tradeGive(G, pi) { const p = G.players[pi]; return [...gear(p), ...p.hand.filter(c => TRADE_KINDS.includes(D(c).kind))]; }
+function tradeGet(G, pi) { return gear(G.players[pi]); }
+function canTrade(G, a, b) { return free(G) && !G.offer && a !== b && G.players[a] && G.players[b] && (tradeGive(G, a).length + tradeGet(G, b).length > 0); }
+function pull(p, u) { const h = take(p, u); if (h) return h; const c = gear(p).find(x => x.u === u); if (c) unslot(p, c); return c || null; }
+function offerTrade(G, a, b, give, get) {
+  give = [...new Set(give || [])]; get = [...new Set(get || [])];
+  if (!canTrade(G, a, b) || !(give.length + get.length)) return { err: 'notNow' };
+  const okA = new Set(tradeGive(G, a).map(c => c.u)), okB = new Set(tradeGet(G, b).map(c => c.u));
+  if (!give.every(u => okA.has(u)) || !get.every(u => okB.has(u))) return { err: 'notNow' };
+  G.offer = { from: a, to: b, give, get, n: G.seq + 1 };
+  log(G, 'offer', { p: a, q: b });
+  if (G.players[b].ai) answerTrade(G, aiTradeOk(G));
+  return { ok: 1 };
+}
+function answerTrade(G, yes) {
+  const o = G.offer; if (!o) return { err: 'notNow' };
+  G.offer = null;
+  if (!yes) { log(G, 'tradeNo', { p: o.to, q: o.from }); return { ok: 1 }; }
+  const A = G.players[o.from], B = G.players[o.to];
+  const okA = new Set(tradeGive(G, o.from).map(c => c.u)), okB = new Set(tradeGet(G, o.to).map(c => c.u));
+  if (!free(G) || !o.give.every(u => okA.has(u)) || !o.get.every(u => okB.has(u))) { log(G, 'tradeGone', { p: o.from }); return { ok: 1 }; }
+  const ga = o.give.map(u => pull(A, u)).filter(Boolean), gb = o.get.map(u => pull(B, u)).filter(Boolean);
+  B.hand.push(...ga); A.hand.push(...gb);
+  log(G, 'traded', { p: o.from, q: o.to, give: ga.map(c => c.d), get: gb.map(c => c.d) });
+  settleDiscard(G);
+  return { ok: 1 };
+}
+function cancelTrade(G, pi) { if (!G.offer || G.offer.from !== pi) return { err: 'notNow' }; G.offer = null; log(G, 'tradeOff', { p: pi }); return { ok: 1 }; }
+// the computer says yes when it gets more than it gives
+function aiTradeOk(G) {
+  const o = G.offer, A = G.players[o.from];
+  const val = c => (D(c).kind === 'equip' ? 1 + (D(c).bonus || 0) : aiValue(c));
+  const gets = o.give.map(u => tradeGive(G, o.from).find(c => c.u === u)).filter(Boolean).reduce((s, c) => s + val(c), 0);
+  const loses = o.get.map(u => tradeGet(G, o.to).find(c => c.u === u)).filter(Boolean).reduce((s, c) => s + val(c), 0);
+  return gets > loses;
+}
+
 // Too many cards at the end of a turn: as soon as the hand is down to 5, whatever the player did
 // (discard, sell, equip, play a card), the turn passes on.
 function settleDiscard(G) { if (G && G.phase === 'discard' && G.players[G.cur].hand.length <= 5) nextPlayer(G); }
 function settled(fn) { return function (G) { const r = fn.apply(null, arguments); settleDiscard(G); return r; }; }
-const API = { nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
+const API = { tradeGive, tradeGet, canTrade, offerTrade, answerTrade, cancelTrade, nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof window !== 'undefined') window.TinyHeroes = API;
