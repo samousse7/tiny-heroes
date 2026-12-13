@@ -65,7 +65,7 @@ const T = {
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
     setupT: 'New game', mode: 'Game mode', vsAI: 'Against the computer', duo: '2 players (same device)', names: 'Players', p1: 'Player 1', p2: 'Player 2', ai: 'Computer',
     length: 'Length', short: 'Short (level 7)', normal: 'Normal (level 10)', diffT: 'The computer is…', easy: 'Kind', hard: 'Sneaky', play: 'Play!', cont: 'Continue game', tapAv: 'Tap the animal to change it.',
-    logT: 'Log', langT: 'Language', speedT: 'Computer speed', spRelaxed: 'Relaxed', spNormal: 'Normal', spFast: 'Fast', trackT: 'Dungeon', person: 'Person', off: 'Off', hideT: 'Cards on a shared iPad', hideOn: 'Hide (pass screen)', hideOff: 'Open hands', curseAny: 'Throw at…', stealAny: 'Steal from…', pickT: 'Choose a player', helpPick: 'Ask who for help?', helpWin: '✓ You would win', helpNo: 'Not enough', needHuman: 'At least one person must play.', lvlT: 'Level up!', lvlTr: n => `+${n} treasure${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} tries to run from ${m}!`, needT: n => n > 6 ? 'No escape possible!' : n <= 1 ? 'Sure escape!' : `Needs ${n} or more`, escOk: r => `${r}! Escaped!`, escKo: r => `${r}… Caught!`, tapCont: 'Tap to continue', startB: 'Start!', back: 'Back', expT: 'Expansions', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'Rules',
+    logT: 'Log', langT: 'Language', speedT: 'Computer speed', spRelaxed: 'Relaxed', spNormal: 'Normal', spFast: 'Fast', trackT: 'Dungeon', person: 'Person', off: 'Off', hideT: 'Cards on a shared iPad', hideOn: 'Hide (pass screen)', hideOff: 'Open hands', curseAny: 'Throw at…', stealAny: 'Steal from…', pickT: 'Choose a player', helpPick: 'Ask who for help?', helpWin: '✓ You would win', helpNo: 'Not enough', needHuman: 'At least one person must play.', lvlT: 'Level up!', lvlTr: n => `+${n} treasure${n > 1 ? 's' : ''}`, diceT: (p, m) => `${p} tries to run from ${m}!`, needT: n => n > 6 ? 'No escape possible!' : n <= 1 ? 'Sure escape!' : `Needs ${n} or more`, escOk: r => `${r}! Escaped!`, escKo: r => `${r}… Caught!`, tapCont: 'Tap to continue', startB: 'Start!', back: 'Back', expT: 'Card sets in the deck', inDeck: 'Playing with', xOn: 'In', xOff: 'Out', xHelp: 'Tap a set to put it in the deck or take it out.', monsW: 'monsters', setsT: 'Card sets in this game', setsNew: 'To change the card sets, start a new game from the menu (☰).', setsB: 'Card sets in this game', cardsW: 'cards', needMon: 'Pick expansions with at least 10 monsters.', expWarn: n => `${n} problem(s) in expansions`, saveGone: 'That game can\'t be resumed.', logB: '📜 Log', rulesT: 'Rules',
     err: { notNow: 'Not now!', notWinLevel: 'The last level must be won by beating a monster!', need1000: 'You need at least 1000 gold.' },
     slot: { head: 'head', armor: 'armor', feet: 'feet', hand: 'hand', pet: 'pet', cls: 'class' }, useEvent: 'Use it', stealB: n => `Steal from ${n}`, help: n => `helped by ${n}`
   }
@@ -614,6 +614,9 @@ function overlayHTML() {
   if (UI.screen === 'rules') return `<div class="ov"><div class="box">${RULES[L]}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   if (UI.screen === 'title') return titleHTML();
   if (UI.screen === 'setup' || !G) return setupHTML();
+  if (UI.sheet && UI.sheet.type === 'sets') {
+    return `<div class="ov" data-act="closeS"><div class="box" data-stop><h2>${t('setsT')}</h2>${expSummary(G.sets || Object.keys(E.EXP))}${(G.sets || Object.keys(E.EXP)).filter(k => E.EXP[k]).map(k => { const x = E.EXP[k]; return `<div class="xrow on static"><span class="xchk">✓</span><span class="e">${x.icon}</span><span class="xt"><b>${esc(x.name[L] || x.name.en)}</b><small>${esc(x.description[L] || x.description.en)}</small></span><span class="xpill"><small>${x.door + x.treasure} ${t('cardsW')}</small></span></div>`; }).join('')}<p class="xhelp">${t('setsNew')}</p><div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
+  }
   if (UI.sheet && UI.sheet.type === 'log') {
     return `<div class="ov" data-act="closeS"><div class="box" data-stop><h2>${t('logT')}</h2>${G.log.slice().reverse().map(e => `<div class="logl">${esc(logText(e))}</div>`).join('')}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   }
@@ -668,6 +671,12 @@ function titleHTML() {
   return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
 <div class="acts"><button class="btn huge" data-act="toSetup">${t('play')}</button>${c ? `<button class="btn green" data-act="${c}">${t('cont')}</button>` : ''}<button class="btn ghost" data-act="rules">${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
+// "Playing with 🏰 Core Set + 👾 Monster Mash · 192 cards · 60 monsters"
+function expSummary(ids) {
+  const xs = ids.map(k => E.EXP[k]).filter(Boolean);
+  const cards = xs.reduce((n, x) => n + x.door + x.treasure, 0), mons = xs.reduce((n, x) => n + x.monsters, 0);
+  return `<div class="xsum"><span>${t('inDeck')}</span>${xs.map(x => `<b>${x.icon} ${esc(x.name[L] || x.name.en)}</b>`).join('<i>+</i>')}<small>${cards} ${t('cardsW')} · ${mons} ${t('monsW')}</small></div>`;
+}
 function setupHTML() {
   fixSeats();
   const seg = (k, opts) => `<div class="seg">${opts.map(([val, lbl]) => `<button class="${S[k] === val ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${val}">${lbl}</button>`).join('')}</div>`;
@@ -678,7 +687,7 @@ function setupHTML() {
   return `<div class="ov menu"><div class="box"><h2>${t('setupT')}</h2>
 <div class="field"><label>${t('names')}</label>${[0, 1, 2, 3].map(seatRow).join('')}<span style="font-size:13px;opacity:.7">${t('tapAv')}</span></div>
 ${activeSeats().filter(x => x.type === 'human').length > 1 ? `<div class="field"><label>${t('hideT')}</label><div class="seg"><button class="${S.hide ? 'on' : ''}" data-act="hide" data-v="1">${t('hideOn')}</button><button class="${S.hide ? '' : 'on'}" data-act="hide" data-v="0">${t('hideOff')}</button></div></div>` : ''}
-<div class="field"><label>${t('expT')}</label>${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="row ${on ? 'on' : ''}" data-act="setX" data-v="${esc(x.id)}"><span class="e">${x.icon}</span><span>${esc(x.name[L] || x.name.en)}<br><small style="font-weight:700;opacity:.75">${esc(x.description[L] || x.description.en)}</small></span><span class="g">${x.door + x.treasure} ${t('cardsW')}</span></button>`; }).join('')}
+<div class="field"><label>${t('expT')}</label>${expSummary(activeSets())}${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="xrow ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="setX" data-v="${esc(x.id)}"><span class="xchk">${on ? '✓' : ''}</span><span class="e">${x.icon}</span><span class="xt"><b>${esc(x.name[L] || x.name.en)}</b><small>${esc(x.description[L] || x.description.en)}</small></span><span class="xpill"><b>${on ? t('xOn') : t('xOff')}</b><small>${x.door + x.treasure} ${t('cardsW')}</small></span></button>`; }).join('')}<span class="xhelp">${t('xHelp')}</span>
 ${monsterCount() < 10 ? `<span class="warnx">${t('needMon')}</span>` : ''}${E.WARN.length ? `<details class="warnx"><summary>${t('expWarn', E.WARN.length)}</summary>${E.WARN.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : ''}</div>
 <div class="field"><label>${t('length')}</label>${seg('target', [[7, t('short')], [10, t('normal')]])}</div>
 ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div>` : ''}
@@ -690,7 +699,7 @@ ${activeSeats().some(x => x.type === 'ai') ? `<div class="field"><label>${t('dif
 function render() {
   document.documentElement.lang = L;
   const ttl = $('#ttl'), snd = $('#bSnd');
-  if (ttl) ttl.textContent = t('title'); document.title = t('title');
+  if (ttl) { const tt = t('title'), k = tt.indexOf(','); ttl.innerHTML = k > 0 ? `${esc(tt.slice(0, k))}<span class="tlx">${esc(tt.slice(k))}</span>` : esc(tt); } document.title = t('title');
   if (snd) snd.textContent = S.sound ? '🔊' : '🔇';
   const prevMons = G ? snapMons() : [];
   if (G) {
@@ -698,7 +707,14 @@ function render() {
     const top = os.length === 1 ? playerPanel(os[0], false) : `<div class="opps" style="--n:${os.length}">${os.map(miniMat).join('')}</div>`;
     $('#app').innerHTML = top + tableHTML(v) + playerPanel(v, true);
   } else $('#app').innerHTML = '';
+  const hs = $('#hSets');
+  if (hs) { const ids = G ? (G.sets || Object.keys(E.EXP)).filter(k => E.EXP[k]) : []; hs.hidden = !ids.length; hs.innerHTML = ids.map(k => E.EXP[k].icon).join(''); hs.title = ids.map(k => E.EXP[k].name[L] || E.EXP[k].name.en).join(' + '); }
+  // redraw the overlay without losing how far down the menu was scrolled
+  const oldOv = $('#ovl .ov'), ovKey = UI.screen + '|' + (UI.sheet ? UI.sheet.type : '') + '|' + (G && G.phase === 'over' ? 'over' : '');
+  const keepY = oldOv && UI.ovKey === ovKey ? oldOv.scrollTop : 0;
   $('#ovl').innerHTML = overlayHTML();
+  const newOv = $('#ovl .ov'); if (newOv && keepY) newOv.scrollTop = keepY;
+  UI.ovKey = ovKey;
   if (G) {
     if (UI.shownLv) G.players.forEach((p, i) => { const d = p.level - UI.shownLv[i]; if (d > 0 && !(UI.lvl && UI.lvl.p === i)) sfx('levelSmall'); else if (d < 0) sfx('levelDown'); });
     UI.shownLv = G.players.map(p => p.level);
@@ -812,6 +828,7 @@ document.addEventListener('click', ev => {
     case 'helpN': run(E.answerHelp(G, false)); break;
     case 'roll': run(E.rollFlee(G)); break;
     case 'accept': run(E.acceptBad(G)); break;
+    case 'sets': if (!G) break; UI.sheet = { type: 'sets' }; render(); break;
     case 'log': case 'logS': if (!G) break; UI.sheet = { type: 'log' }; render(); break;
   }
 });
