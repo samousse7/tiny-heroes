@@ -13,9 +13,16 @@
     'snowman', 'lizard', 'captain', 'alien', 'ufo', 'clown', 'troll', 'volcano',
     'whale', 'shadow', 'roboarm', 'tornado',
     // core gear
-    'cap', 'goggles', 'helmet', 'crown', 'pajamas', 'pots'
+    'cap', 'goggles', 'helmet', 'crown', 'pajamas', 'pots',
+    // core potions, bonus, helpers, classes
+    'fizzy', 'glitter', 'banana', 'invis', 'dice', 'cloud',
+    'cake', 'tidy', 'hug', 'veggies', 'star', 'coin',
+    'legend', 'clover', 'chest', 'grumpy', 'giant', 'sleepy',
+    'c_class', 'c_sticky', 'wander', 'knight', 'wizard', 'rogue'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
+  // cards that share a picture
+  map.wander2 = map.wander; map.chest2 = map.chest;
   TinyHeroes.setArt(map);
 })();
