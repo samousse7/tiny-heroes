@@ -11,7 +11,9 @@
     'bee', 'candle', 'cactus', 'mummy', 'scorpion', 'pumpkin', 'shark', 'vampire',
     'gorilla', 'boar', 'snake', 'storm', 'genie', 'eagle', 'stonehead', 'eyeball',
     'snowman', 'lizard', 'captain', 'alien', 'ufo', 'clown', 'troll', 'volcano',
-    'whale', 'shadow', 'roboarm', 'tornado'
+    'whale', 'shadow', 'roboarm', 'tornado',
+    // core gear
+    'cap', 'goggles', 'helmet', 'crown', 'pajamas', 'pots'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
