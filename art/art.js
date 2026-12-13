@@ -3,7 +3,9 @@
 (function () {
   var ids = [
     // core monsters
-    'bunny', 'snail', 'pigeon', 'sock'
+    'bunny', 'snail', 'pigeon', 'sock', 'frog', 'crab', 'hedgehog', 'bat',
+    'mushroom', 'skeleton', 'ghost', 'goblin', 'spider', 'zombie', 'wolf', 'ogre',
+    'witch', 'croc', 'robot', 'mammoth', 'unicorn', 'kraken', 'trex', 'dragon'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
