@@ -59,6 +59,9 @@ const T = {
     hoTurn: 'It\'s your turn!', hoReact: n => `${n} is about to beat the monster! You can play a card to stop it… or let it go.`, hoHelp: n => `${n} needs your help!`, hoGo: n => `${n}, you're up!`, hoBtn: 'Let\'s go',
     hideHint: 'Pass the device. Cards are hidden.',
     reveal: n => `${n} opens the door…`,
+    itip: '📲 Play offline: in Safari, tap Share then “Add to Home Screen”.',
+    albB: 'Monster album', albT: '📖 Monster Album', albP: (f, n) => `Found ${f} of ${n} monsters`, albB2: n => `${n} beaten`, albNew: n => `📖 New in your album: ${n}!`,
+    albBeat: n => `⭐ Beaten ${n === 1 ? 'once' : n + ' times'}`, albNot: 'Not beaten yet. Can you do it?', albHint: 'Open doors in the dungeon to meet monsters and fill your album!',
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
     setupT: 'New game', mode: 'Game mode', vsAI: 'Against the computer', duo: '2 players (same device)', names: 'Players', p1: 'Player 1', p2: 'Player 2', ai: 'Computer',
     length: 'Length', short: 'Short (level 7)', normal: 'Normal (level 10)', diffT: 'The computer is…', easy: 'Kind', hard: 'Sneaky', play: 'Play!', cont: 'Continue game', tapAv: 'Tap the animal to change it.',
@@ -307,9 +310,131 @@ function checkLvl() {
   if (!e) return;
   UI.lvlSeen = e.n;
   const p = G.players[e.a.p];
-  UI.lvl = { p: e.a.p, from: e.a.from != null ? e.a.from : Math.max(1, p.level - e.a.n), to: e.a.to != null ? e.a.to : p.level, t: e.a.t || 0 };
-  sfx('levelUp'); if (UI.lvl.t) sfx('coins', UI.lvl.t, 1150);
-  clearTimeout(UI.lvlT); UI.lvlT = setTimeout(closeLvl, reducedMotion() ? 1800 : 3000 * Math.max(1, PACE() * 0.85));
+  const lv = { p: e.a.p, from: e.a.from != null ? e.a.from : Math.max(1, p.level - e.a.n), to: e.a.to != null ? e.a.to : p.level, t: e.a.t || 0 };
+  const show = () => {
+    UI.lvl = lv;
+    sfx('levelUp'); if (lv.t) sfx('coins', lv.t, 1150);
+    clearTimeout(UI.lvlT); UI.lvlT = setTimeout(closeLvl, reducedMotion() ? 1800 : 3000 * Math.max(1, PACE() * 0.85));
+  };
+  // a monster was on the table: let the knock-out play first, then the burst
+  if (monEls().length && !reducedMotion()) {
+    const wait = 950 * PACE();
+    UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + wait + 400);
+    setTimeout(() => { show(); render(); }, wait);
+  } else show();
+}
+
+// ---------- Monster fight effects ----------
+// The monster drops onto the table, flinches when the hero gets stronger, puffs up when it gets
+// stronger, and leaves with a bang: knocked out, shooed away, huffing off, or stomping.
+const monEls = () => [...document.querySelectorAll('.fightzone .mons .card')];
+function snapMons() { return monEls().map(el => ({ u: el.dataset.u, r: el.getBoundingClientRect(), html: el.outerHTML, fs: getComputedStyle(el).fontSize })); }
+function fxClone(m) {
+  const d = document.createElement('div'); d.className = 'fxclone';
+  d.style.cssText = `left:${m.r.left}px;top:${m.r.top}px;width:${m.r.width}px;height:${m.r.height}px;font-size:${m.fs}`;
+  d.innerHTML = m.html; document.body.appendChild(d); return d;
+}
+function fxBurst(r, word, cls) {
+  const d = document.createElement('div'); d.className = 'fxburst ' + (cls || '');
+  d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height * 0.38) + 'px';
+  d.innerHTML = `<b>${word}</b>` + Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg"></i>`).join('');
+  d.style.setProperty('--d', (900 * PACE()) + 'ms');
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1000 * PACE() + 200);
+}
+const POW = ['POW!', 'BONK!', 'BOOM!', 'WHAM!', 'KAPOW!'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function hold(ms) { UI.animUntil = Math.max(UI.animUntil || 0, performance.now() + ms); }
+function fightFX(prev) {
+  if (!G) return;
+  const cb = G.combat, fresh = G.log.filter(x => x.n > (UI.fxSeen || 0)); UI.fxSeen = G.seq;
+  const calm = reducedMotion(), P = PACE();
+  const now = monEls(), nowU = new Set(now.map(e => e.dataset.u));
+  const pend = revealPending();
+  // album: every monster that reaches the table, and every one a player beats
+  if (cb && !pend) cb.ms.forEach(m => albumSee(m.c.d));
+  const won = fresh.find(e => e.k === 'win');
+  if (won && !G.players[won.a.p].ai) (UI.lastMons || []).forEach(m => albumBeat(m.d));
+  UI.lastMons = cb ? cb.ms.map(m => ({ u: m.c.u, d: m.c.d })) : [];
+  // leaving monsters
+  const gone = (prev || []).filter(m => !nowU.has(m.u));
+  if (gone.length && !calm) {
+    const has = k => fresh.some(e => e.k === k);
+    const how = has('win') ? 'ko' : has('shoo') ? 'shoo' : (has('lose') || has('caught')) ? 'stomp' : (has('escaped') || has('invis')) ? 'huff' : 'fade';
+    gone.forEach((m, i) => {
+      const c = fxClone(m), d = 1000 * P, delay = i * 120;
+      let k;
+      if (how === 'ko') {
+        fxBurst(m.r, pick(POW), 'hit'); if (i === 0) sfx('fight');
+        k = [{ transform: 'none' }, { transform: 'translate(24px,-30px) rotate(18deg) scale(1.06)', offset: .22 }, { transform: 'translate(240px,-460px) rotate(560deg) scale(.25)', opacity: 0 }];
+      } else if (how === 'shoo') {
+        k = [{ transform: 'none' }, { transform: 'translateX(20px) rotate(4deg)', offset: .2 }, { transform: 'translateX(-700px) rotate(-20deg)', opacity: 0 }];
+      } else if (how === 'stomp') {
+        fxBurst(m.r, 'STOMP!', 'grr'); if (i === 0) sfx('growl');
+        k = [{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.22)', offset: .25 }, { transform: 'translateY(0) scale(1.22)', offset: .4 }, { transform: 'translateX(-9px) scale(1.2)', offset: .5 }, { transform: 'translateX(9px) scale(1.2)', offset: .6 }, { transform: 'scale(1.1)', opacity: 1, offset: .8 }, { transform: 'scale(.9)', opacity: 0 }];
+        if (i === 0) { const app = $('#app'); if (app) app.animate([{ transform: 'none' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'none' }], { duration: 380, delay: d * .4 }); }
+      } else if (how === 'huff') {
+        fxBurst(m.r, 'HMPF!', 'grr');
+        k = [{ transform: 'none' }, { transform: 'translateY(-14px)', offset: .25 }, { transform: 'translateY(0)', offset: .45 }, { transform: 'translateY(40px) scale(.75)', opacity: 0 }];
+      } else k = [{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }];
+      c.animate(k, { duration: d, delay, easing: how === 'ko' ? 'cubic-bezier(.4,0,.8,.6)' : 'ease-in-out', fill: 'both' });
+      setTimeout(() => c.remove(), d + delay + 60);
+      hold(d * .7);
+    });
+  }
+  // arriving monsters drop onto the table
+  UI.monIn = UI.monIn || new Set();
+  if (!cb) UI.monIn.clear();
+  if (!pend) now.forEach((el, i) => {
+    if (UI.monIn.has(el.dataset.u)) return;
+    UI.monIn.add(el.dataset.u);
+    if (calm) return;
+    const d = 700 * P;
+    el.animate([{ transform: 'translateY(-160px) scale(.5) rotate(-10deg)', opacity: 0 }, { transform: 'translateY(12px) scale(1.08) rotate(2deg)', opacity: 1, offset: .55 }, { transform: 'translateY(-6px) scale(.98)', offset: .78 }, { transform: 'none' }], { duration: d, delay: i * 160, easing: 'ease-out', fill: 'backwards' });
+    if (i === 0) sfx('growl', null, 260);
+    hold(d + i * 160);
+  });
+  // the hero gets stronger: the monster flinches; the monster gets stronger: it puffs up
+  const pw = cb ? { ps: E.pStr(G), ms: E.mStr(G), key: cb.ms.map(m => m.c.u).join() } : null;
+  const was = UI.fpow;
+  if (pw && was && was.key === pw.key && !calm && now.length) {
+    if (pw.ps > was.ps) {
+      fxBurst(now[0].getBoundingClientRect(), pick(POW), 'hit');
+      now.forEach(el => el.animate([{ transform: 'none' }, { transform: 'translateX(-12px) rotate(-5deg)' }, { transform: 'translateX(10px) rotate(4deg)' }, { transform: 'translateX(-6px) rotate(-2deg)' }, { transform: 'none' }], { duration: 480 * P, easing: 'ease-out' }));
+      hold(500 * P);
+    } else if (pw.ms > was.ms) {
+      fxBurst(now[0].getBoundingClientRect(), 'GRRR!', 'grr');
+      now.forEach(el => el.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.16)', filter: 'drop-shadow(0 0 14px #ff5a4e)', offset: .4 }, { transform: 'none', filter: 'none' }], { duration: 650 * P, easing: 'ease-out' }));
+      hold(650 * P);
+    }
+  }
+  UI.fpow = pw;
+}
+
+// ---------- Monster album ----------
+// Every monster you meet goes in the album; the ones a player beats get a star.
+const ALB = Object.assign({ seen: {}, beat: {} }, store.get('thbl.album') || {});
+function albumSave() { store.set('thbl.album', ALB); }
+function albumSee(id) {
+  if (!E.DEF[id] || ALB.seen[id]) return;
+  ALB.seen[id] = Date.now(); albumSave();
+  setTimeout(() => toast(t('albNew', cn(id))), 1300 * PACE());
+}
+function albumBeat(id) { if (!E.DEF[id]) return; ALB.seen[id] = ALB.seen[id] || Date.now(); ALB.beat[id] = (ALB.beat[id] || 0) + 1; albumSave(); }
+function albumMonsters() { return Object.values(E.DEF).filter(d => d.kind === 'monster').sort((a, b) => a.lvl - b.lvl); }
+function albumHTML() {
+  const all = albumMonsters(), found = all.filter(d => ALB.seen[d.id]).length, beaten = all.filter(d => ALB.beat[d.id]).length;
+  const sel = UI.albSel && E.DEF[UI.albSel] && ALB.seen[UI.albSel] ? UI.albSel : null;
+  const sets = Object.values(E.EXP).filter(x => all.some(d => d.set === x.id));
+  const cell = d => ALB.seen[d.id]
+    ? `<button class="alc ${ALB.beat[d.id] ? 'beat' : ''}" data-act="albSel" data-id="${esc(d.id)}">${artOf(d)}<span class="alv">${d.lvl}</span><span class="aln">${esc(cn(d.id))}</span>${ALB.beat[d.id] ? `<span class="alb">⭐${ALB.beat[d.id] > 1 ? '×' + ALB.beat[d.id] : ''}</span>` : ''}</button>`
+    : `<div class="alc off">${artOf(d)}<span class="alq">?</span><span class="alv">${d.lvl}</span><span class="aln">???</span></div>`;
+  const big = sel ? `<div class="albsel" data-act="albSel" data-id="">${cardBig({ u: 'alb', d: sel })}<p class="albbeat">${ALB.beat[sel] ? t('albBeat', ALB.beat[sel]) : t('albNot')}</p></div>` : '';
+  return `<div class="ov album"><div class="box"><h2>${t('albT')}</h2>
+<div class="albp"><span>${t('albP', found, all.length)}</span><span>⭐ ${t('albB2', beaten)}</span></div>
+<div class="albbar"><i style="width:${all.length ? Math.round(found / all.length * 100) : 0}%"></i></div>
+${found ? '' : `<p class="albhint">${t('albHint')}</p>`}
+${sets.map(x => `<h3>${x.icon} ${esc(x.name[L] || x.name.en || x.id)}</h3><div class="albg">${all.filter(d => d.set === x.id).map(cell).join('')}</div>`).join('')}
+<div class="acts"><button class="btn" data-act="albClose">${t('close')}</button></div></div>${big}</div>`;
 }
 // floating +N / -N on the level badge when a level changes outside the burst
 function lvChip(pi) {
@@ -485,6 +610,7 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
 
 // ---------- Overlays ----------
 function overlayHTML() {
+  if (UI.screen === 'album') return albumHTML();
   if (UI.screen === 'rules') return `<div class="ov"><div class="box">${RULES[L]}<div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
   if (UI.screen === 'title') return titleHTML();
   if (UI.screen === 'setup' || !G) return setupHTML();
@@ -529,10 +655,18 @@ function grabNames() { if (!S.seats) return; for (let i = 0; i < 4; i++) { const
 function activeSets() { const all = Object.keys(E.EXP); const s = (S.sets || all).filter(x => all.includes(x)); return s.length ? s : all; }
 function monsterCount() { return activeSets().reduce((n, k) => n + E.EXP[k].monsters, 0); }
 function canContinue() { if (G && G.phase !== 'over') return 'closeSetup'; const sv = store.get('thbl.game'); return sv && sv.G && sv.G.phase !== 'over' ? 'resume' : null; }
+// show the Home Screen tip on iPhone/iPad in the browser, on the real site, until it is installed
+function installTip() {
+  try {
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    return ios && !app && /(^|\.)github\.io$/.test(location.hostname);
+  } catch (e) { return false; }
+}
 function titleHTML() {
   const c = canContinue();
   return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
-<div class="acts"><button class="btn huge" data-act="toSetup">${t('play')}</button>${c ? `<button class="btn green" data-act="${c}">${t('cont')}</button>` : ''}<button class="btn ghost" data-act="rules">${t('rulesT')}</button></div></div></div>`;
+<div class="acts"><button class="btn huge" data-act="toSetup">${t('play')}</button>${c ? `<button class="btn green" data-act="${c}">${t('cont')}</button>` : ''}<button class="btn ghost" data-act="rules">${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
 function setupHTML() {
   fixSeats();
@@ -558,6 +692,7 @@ function render() {
   const ttl = $('#ttl'), snd = $('#bSnd');
   if (ttl) ttl.textContent = t('title'); document.title = t('title');
   if (snd) snd.textContent = S.sound ? '🔊' : '🔇';
+  const prevMons = G ? snapMons() : [];
   if (G) {
     const v = viewerIdx(), os = E.others(G, v);
     const top = os.length === 1 ? playerPanel(os[0], false) : `<div class="opps" style="--n:${os.length}">${os.map(miniMat).join('')}</div>`;
@@ -569,7 +704,7 @@ function render() {
     UI.shownLv = G.players.map(p => p.level);
   }
   if (UI.dice && UI.diceStart) { UI.diceStart = false; startDice(); }
-  if (G) { animateDraws(viewerIdx()); animateTrack(); }
+  if (G) { animateDraws(viewerIdx()); animateTrack(); fightFX(prevMons); }
   if (G && G.phase === 'over' && !UI.lvl && !UI.dice && UI.confetti !== G.seq) { UI.confetti = G.seq; confetti(); sfx('gameWin'); }
   // door reveal: creak, then the flip swish, then a little chime
   if (G && revealPending() && UI.revealSnd !== G.reveal.n) { UI.revealSnd = G.reveal.n; sfx('door'); sfx('flip', null, 560); sfx('reveal', null, 900); }
@@ -601,7 +736,7 @@ function scheduleAI() {
     return;
   }
   if (revealPending()) { UI.aiT = setTimeout(() => { UI.revealSeen = G.reveal.n; render(); scheduleAI(); }, 2600 * Math.max(1, PACE())); return; }
-  UI.aiT = setTimeout(() => { E.aiStep(G); after(); }, Math.max(1000 * PACE(), (UI.animUntil || 0) - performance.now() + 150));
+  UI.aiT = setTimeout(() => { if (UI.lvl || UI.dice) return; E.aiStep(G); after(); }, Math.max(1000 * PACE(), (UI.animUntil || 0) - performance.now() + 150));
 }
 function run(res) {
   if (res && res.err) { toast(T[L].err[res.err] || res.err); render(); return; }
@@ -640,6 +775,9 @@ document.addEventListener('click', ev => {
     case 'snd': S.sound = !S.sound; SND.set(S.sound); save(); if (S.sound) sfx('levelSmall'); render(); break;
     case 'rules': UI.prev = UI.screen; UI.screen = 'rules'; render(); break;
     case 'menu': clearTimeout(UI.aiT); UI.screen = 'title'; render(); break;
+    case 'album': UI.albPrev = UI.screen; UI.screen = 'album'; UI.albSel = null; render(); break;
+    case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; render(); break;
+    case 'albSel': UI.albSel = el.dataset.id || null; render(); break;
     case 'toSetup': UI.screen = 'setup'; render(); break;
     case 'toTitle': UI.screen = 'title'; render(); break;
     case 'closeSetup': UI.screen = 'game'; render(); scheduleAI(); break;
