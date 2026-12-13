@@ -5,7 +5,11 @@
     // core monsters
     'bunny', 'snail', 'pigeon', 'sock', 'frog', 'crab', 'hedgehog', 'bat',
     'mushroom', 'skeleton', 'ghost', 'goblin', 'spider', 'zombie', 'wolf', 'ogre',
-    'witch', 'croc', 'robot', 'mammoth', 'unicorn', 'kraken', 'trex', 'dragon'
+    'witch', 'croc', 'robot', 'mammoth', 'unicorn', 'kraken', 'trex', 'dragon',
+    // monster mash monsters
+    'duck', 'mouse', 'worm', 'ant', 'chick', 'jelly', 'raccoon', 'parrot',
+    'bee', 'candle', 'cactus', 'mummy', 'scorpion', 'pumpkin', 'shark', 'vampire',
+    'gorilla', 'boar', 'snake', 'storm'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
