@@ -18,7 +18,10 @@
     'fizzy', 'glitter', 'banana', 'invis', 'dice', 'cloud',
     'cake', 'tidy', 'hug', 'veggies', 'star', 'coin',
     'legend', 'clover', 'chest', 'grumpy', 'giant', 'sleepy',
-    'c_class', 'c_sticky', 'wander', 'knight', 'wizard', 'rogue'
+    'c_class', 'c_sticky', 'wander', 'knight', 'wizard', 'rogue',
+    'c_rain', 'c_wind', 'c_toast', 'c_pocket', 'c_rust', 'c_hiccup',
+    'cape', 'shiny', 'slippers', 'boots', 'sneakers', 'woodsword',
+    'frisbee', 'wand', 'pan', 'fork', 'hammer', 'bow'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
