@@ -32,7 +32,8 @@
     'sticker', 'teeth', 'puddles', 'pancakes', 'highfive', 'cupcake',
     'c_slip', 'c_nap', 'net', 'bard', 'hunter', 'barbarian',
     'mom', 'hungry', 'armored', 'tiny', 'e_fountain', 'e_nap',
-    'e_room', 'e_shop', 'e_picnic'
+    'e_room', 'e_shop', 'e_picnic',
+    'c_skunk', 'c_frog', 'c_magnet', 'c_thief', 'c_oops', 'c_moths'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
