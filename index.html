@@ -515,6 +515,24 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .req .rq{font-weight:900}.req .rq b{font-size:20px}.req .rq.big{font:400 34px var(--t);color:var(--ink)}
 .req .rx .card.fc{font-size:7px}
 .rwin{flex-basis:100%;text-align:center;font:400 22px var(--t);color:#2f7a4f}
+
+/* two devices */
+.netpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.netpick button{display:grid;justify-items:center;gap:4px;padding:18px 10px;border-radius:18px;background:#4b2a6e14;border:3px solid #4b2a6e33;font-weight:900;text-align:center}
+.netpick button span{font-size:40px}.netpick button b{font:400 22px var(--t);color:var(--plum)}.netpick button small{font-weight:800;opacity:.7}
+.netpick button:active{transform:scale(.97)}
+.netcode{display:grid;justify-items:center;gap:6px;padding:12px;border-radius:18px;background:#2a1a0e0f;text-align:center}
+.netcode small{font-weight:900;opacity:.7;text-transform:uppercase;letter-spacing:1px}
+.netcode p{margin:0;font-weight:800}
+.codeboxes{display:flex;gap:8px}
+.codeboxes b{display:grid;place-items:center;width:58px;height:70px;border-radius:14px;background:#fff;border:3px solid var(--plum);font:400 42px var(--t);color:var(--plum);box-shadow:0 4px 0 #4b2a6e55}
+.codein{width:100%;max-width:280px;justify-self:center;text-align:center;font:400 40px var(--t);letter-spacing:14px;text-transform:uppercase;padding:10px 0 10px 14px;border-radius:16px;border:3px solid var(--plum);background:#fff;color:var(--plum)}
+.netok{display:flex;align-items:center;gap:10px;justify-content:center;margin:12px 0;padding:10px;border-radius:16px;background:#7be0a54d;border:2px solid #2f7a4f;font-size:17px;text-align:left}
+.netok .av{width:46px;height:46px;flex:none}.netok .av .avi{width:46px;height:46px}
+.netwait{display:flex;align-items:center;gap:12px;margin:12px 0;font-weight:800}.netwait p{margin:0}
+.netspin{width:34px;height:34px;flex:none;border-radius:50%;border:5px solid #4b2a6e33;border-top-color:var(--plum);animation:netspin 1s linear infinite;margin:6px auto}
+@keyframes netspin{to{transform:rotate(360deg)}}
+.netwarn{font-size:15px;text-align:center}
 .albbeat{margin:0;color:#fff;font-weight:900;font-size:18px;text-shadow:0 2px 4px #000}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--coral);color:#fff;padding:10px 18px;border-radius:14px;font-weight:900;box-shadow:0 6px 20px #0008;animation:bump .3s}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:21;overflow:hidden}
@@ -528,7 +546,7 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612131810';</script>
+<script>window.TH_VERSION = '202612131930';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>

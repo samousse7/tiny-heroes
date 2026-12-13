@@ -66,6 +66,14 @@ const T = {
     presetsT: 'Quick start', pr1: 'Me vs the computer', pr2: '2 players, pass the iPad', pr3: '4 players, pass the iPad', moreB: 'More options',
     quickB: '⚡ Quick play', inGameWarn: 'Starting a new game will end the game in progress.', changeB: 'Change players',
     rulesT2: '📜 How to play', rtTurn: '🚪 Your turn', rtFight: '⚔️ Fighting', rtCards: '🃏 Cards', rtClass: '🎓 Classes',
+    netB: 'Play on 2 devices', netT: '📶 Play on 2 devices', netIntro: 'Both devices need to be on the same Wi-Fi and online. One device hosts the game, the other joins with a 4-letter code.',
+    netHostB: 'Host a game', netHostS: 'Get a room code', netJoinB: 'Join a game', netJoinS: 'Type the code', netCodeT: 'Room code', netYou: 'You',
+    netOpening: 'Getting a room code…', netWaiting: 'On the other device, tap “Play on 2 devices”, then “Join a game” and type this code.', netJoined: n => `${n} joined!`,
+    netAIT: 'Add a computer player', netStart: 'Start!', netCancel: 'Cancel', netCodeIn: 'Type the code', netJoinGo: 'Join', netConnecting: 'Connecting…',
+    netWaitHost: n => `Connected! Waiting for ${n} to start the game…`, netBadCode: 'The code has 4 letters.', netNoRoom: 'No game with this code. Check the code on the other device.',
+    netErr: 'Could not connect. Check that this device is online and try again.', netLostT: '📶 Connection lost', netLostG: n => `Trying to reconnect to ${n}…`, netLostH: n => `Waiting for ${n} to come back…`,
+    netLeave: '🚪 Leave online game', netLeaveQ: 'Leave the online game?', netLeaveW: 'The game will end on both devices.', netLeaveYes: 'Yes, leave', netLeft: n => `${n} left the game.`,
+    netAgainWait: n => `Waiting for ${n} to start another game…`, netLobby: '⚙️ Change settings', netHint: 'Tip: keep both screens awake while you play.',
     albB: 'Monster album', albT: '📖 Monster Album', albP: (f, n) => `Found ${f} of ${n} monsters`, albB2: n => `${n} beaten`, albNew: n => `📖 New in your album: ${n}!`,
     albBeat: n => `⭐ Beaten ${n === 1 ? 'once' : n + ' times'}`, albNot: 'Not beaten yet. Can you do it?', albHint: 'Open doors in the dungeon to meet monsters and fill your album!',
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
@@ -575,8 +583,8 @@ function findCard(u, w, o) {
   return null;
 }
 const isAI = i => G && G.players[i].ai;
-const humans = () => G.players.map((p, i) => p.ai ? -1 : i).filter(i => i >= 0);
-const hiding = () => G.hide != null ? G.hide : G.mode === 'duo';
+const humans = () => G.players.map((p, i) => (p.ai || (G.online && G.devs && G.devs[i] !== myDev())) ? -1 : i).filter(i => i >= 0);
+const hiding = () => G.online ? false : G.hide != null ? G.hide : G.mode === 'duo';
 function viewerIdx() { const h = humans(); if (h.length === 1) return h[0]; if (!h.length) return 0; return h.includes(UI.viewer) ? UI.viewer : h[0]; }
 
 // ---------- Table ----------
@@ -617,12 +625,21 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
 
 // ---------- Overlays ----------
 function overlayHTML() {
+  if (UI.screen === 'online') return onlineHTML();
+  if (UI.netMsg) return `<div class="ov"><div class="box" style="text-align:center"><h2>📶</h2><p><b>${esc(UI.netMsg)}</b></p><div class="acts"><button class="btn" data-act="netOk">${t('ok')}</button></div></div></div>`;
+  if (G && G.online && NET.role && NET.status === 'lost' && UI.screen === 'game') {
+    const other = netOther();
+    return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('netLostT')}</h2><div class="netspin"></div><p>${esc(NET.role === 'guest' ? t('netLostG', other) : t('netLostH', other))}</p><p class="xhelp">${t('netHint')}</p><div class="acts"><button class="btn ghost" data-act="netLeaveGo">${t('netLeave')}</button></div></div></div>`;
+  }
   if (UI.screen === 'hall') return hallHTML();
   if (UI.screen === 'album') return albumHTML();
   if (UI.screen === 'rules') return rulesHTML();
   if (UI.screen === 'title') return titleHTML();
   if (UI.screen === 'setup' || !G) return setupHTML();
   if (UI.sheet && UI.sheet.type === 'pause') return pauseHTML();
+  if (UI.sheet && UI.sheet.type === 'confirmLeave') {
+    return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('netLeaveQ')}</h2><p>${t('netLeaveW')}</p><div class="acts"><button class="btn red" data-act="netLeaveGo">${t('netLeaveYes')}</button><button class="btn green" data-act="pause">${t('keepB')}</button></div></div></div>`;
+  }
   if (UI.sheet && UI.sheet.type === 'confirmNew') {
     return `<div class="ov"><div class="box" style="text-align:center"><h2>${t('newQ')}</h2><p>${t('newWarn')}</p><div class="acts"><button class="btn red" data-act="newGo">${t('newYes')}</button><button class="btn green" data-act="pause">${t('keepB')}</button></div></div></div>`;
   }
@@ -638,7 +655,7 @@ function overlayHTML() {
   if (UI.dice) return diceHTML();
   if (UI.lvl) return lvlHTML();
   if (G.phase === 'over') {
-    return `<div class="ov"><div class="box" style="text-align:center"><img class="trophy" src="art/ui/trophy.webp" alt="🏆"><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts"><button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="change">${t('changeB')}</button><button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
+    return `<div class="ov"><div class="box" style="text-align:center"><img class="trophy" src="art/ui/trophy.webp" alt="🏆"><h2>${esc(t('winT', pn(G.winner)))}</h2><p>${t('winS')}</p><div class="bigav">${avHTML(avOf(G.winner))}</div><div class="acts">${G.online && NET.role === 'guest' ? `<p class="xhelp" style="flex-basis:100%;text-align:center">${esc(t('netAgainWait', netOther()))}</p><button class="btn ghost" data-act="netLeaveGo">${t('netLeave')}</button>` : `<button class="btn" data-act="again">${t('again')}</button><button class="btn ghost" data-act="${G.online ? 'netLobbyGo' : 'change'}">${G.online ? t('netLobby') : t('changeB')}</button>`}<button class="btn ghost" data-act="logS">${t('logB')}</button></div></div></div>`;
   }
   if (UI.handoff != null) {
     const a = UI.handoff, cb = G.combat;
@@ -666,6 +683,214 @@ function overlayHTML() {
   }
   return '';
 }
+// ---------- Two devices on the same Wi-Fi ----------
+// One device hosts and runs the game (and any computer player); the other joins with a 4-letter room code.
+// Only the device whose player is acting can change the game; it then sends the whole game to the other device.
+// The free PeerJS matchmaking server only introduces the two devices: moves then go directly between them.
+const NET = { role: null, step: 'choose', code: '', codeDraft: '', status: '', err: '', peer: null, conn: null, rev: 0, guest: null, host: null, ping: null, lastSeen: 0 };
+const ROOM_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const roomId = c => 'tinyheroes-room-' + c;
+function myDev() { return NET.role === 'guest' ? 'g' : 'h'; }
+function myName() { fixSeats(); return S.seats[0].name.trim() || (NET.role === 'guest' ? 'Player 2' : 'Player 1'); }
+function guestAv() { fixSeats(); const h = S.seats[0].av, g = NET.guest ? NET.guest.av : '🦊'; return g !== h ? g : AVS.find(a => a !== h); }
+function netOK() { return /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname); }
+function netOther() { return NET.role === 'guest' ? (NET.host && NET.host.name) || 'Player 1' : (NET.guest && NET.guest.name) || 'Player 2'; }
+function loadPeer() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'js/vendor/peerjs.min.js' + (window.TH_VERSION ? '?v=' + window.TH_VERSION : ''); sc.onload = ok; sc.onerror = () => no(new Error('peerjs')); document.head.appendChild(sc); });
+}
+function peerOpts() {
+  const o = { debug: 1 };
+  // test hook: ?peer=localhost:9000 uses a local matchmaking server
+  const m = /[?&]peer=([a-z0-9.]+):(\d+)/i.exec(location.search);
+  if (m && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) Object.assign(o, { host: m[1], port: +m[2], path: '/', secure: false });
+  return o;
+}
+// redraw without losing what is being typed (name, room code) or where the cursor is
+function netRender() {
+  const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+  grabNames(); render();
+  if (id) { const b = document.getElementById(id); if (b && b.focus) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+function netReset() {
+  clearInterval(NET.ping);
+  try { NET.conn && NET.conn.close(); } catch (e) {}
+  try { NET.peer && NET.peer.destroy(); } catch (e) {}
+  Object.assign(NET, { role: null, step: 'choose', code: '', status: '', err: '', peer: null, conn: null, rev: 0, guest: null, host: null, ping: null });
+}
+function netErr(e) {
+  console.warn('net', e && (e.type || e.message || e));
+  if (NET.status === 'connected' && G && G.online) { netLost(); return; }
+  NET.status = ''; NET.err = t('netErr'); netRender();
+}
+function watchPeer(peer) {
+  peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed) setTimeout(() => { try { if (NET.peer === peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch (x) {} }, 2000); });
+}
+function netHost() {
+  netReset(); NET.role = 'host'; NET.step = 'host'; NET.status = 'opening'; render();
+  loadPeer().then(() => {
+    const open = tries => {
+      NET.code = Array.from({ length: 4 }, () => ROOM_ABC[Math.floor(Math.random() * ROOM_ABC.length)]).join('');
+      const peer = new Peer(roomId(NET.code), peerOpts()); NET.peer = peer; watchPeer(peer);
+      peer.on('open', () => { if (NET.peer === peer) { NET.status = 'waiting'; netRender(); } });
+      peer.on('connection', c => { if (NET.peer === peer) netAttach(c); });
+      peer.on('error', e => { if (NET.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 5) { peer.destroy(); open(tries + 1); } else if (e.type !== 'peer-unavailable') netErr(e); });
+    };
+    open(0);
+  }).catch(netErr);
+}
+function netJoin(code) {
+  code = (code || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { NET.err = t('netBadCode'); netRender(); return; }
+  netReset(); Object.assign(NET, { role: 'guest', step: 'join', code, codeDraft: code, status: 'connecting' }); netRender();
+  loadPeer().then(() => {
+    const peer = new Peer(peerOpts()); NET.peer = peer; watchPeer(peer);
+    peer.on('open', () => { if (NET.peer === peer) netConnect(); });
+    peer.on('error', e => {
+      if (NET.peer !== peer) return;
+      if (e.type === 'peer-unavailable') { if (G && G.online) { setTimeout(netRetry, 3000); return; } NET.status = ''; NET.err = t('netNoRoom'); netRender(); }
+      else netErr(e);
+    });
+  }).catch(netErr);
+}
+function netConnect() { if (NET.peer && !NET.peer.destroyed) netAttach(NET.peer.connect(roomId(NET.code), { reliable: true, serialization: 'json' })); }
+function netRetry() {
+  if (NET.role !== 'guest' || NET.status !== 'lost' || !NET.peer) return;
+  try { if (NET.peer.disconnected) NET.peer.reconnect(); else netConnect(); } catch (e) {}
+  clearTimeout(NET.retryT); NET.retryT = setTimeout(netRetry, 4000);
+}
+function netAttach(c) {
+  // one partner at a time: a returning player replaces the old link
+  if (NET.conn && NET.conn !== c) { try { NET.conn.close(); } catch (e) {} }
+  NET.conn = c;
+  c.on('open', () => {
+    if (NET.conn !== c) return;
+    NET.lastSeen = Date.now(); NET.status = 'connected'; NET.err = ''; clearTimeout(NET.retryT);
+    clearInterval(NET.ping); NET.ping = setInterval(netTick, 2500);
+    if (NET.role === 'guest') netSendRaw({ t: 'hello', name: myName(), av: S.seats[0].av, rev: NET.rev });
+    netRender();
+  });
+  c.on('data', m => { if (NET.conn === c) netRecv(m); });
+  c.on('close', () => { if (NET.conn === c) netLost(); });
+  c.on('error', () => { if (NET.conn === c) netLost(); });
+}
+function netSendRaw(m) { try { if (NET.conn && NET.conn.open) NET.conn.send(m); } catch (e) { console.warn('net send', e); } }
+function netTick() {
+  netSendRaw({ t: 'ping' });
+  if (NET.status === 'connected' && Date.now() - NET.lastSeen > 10000) netLost();
+}
+function netLost() {
+  if (!NET.role || NET.status === 'lost' || NET.status === 'left') return;
+  if (!(G && G.online)) { // still in the lobby
+    if (NET.role === 'host') { NET.guest = null; NET.status = 'waiting'; } else { NET.status = ''; NET.err = t('netErr'); }
+    netRender(); return;
+  }
+  NET.status = 'lost'; netRender();
+  if (NET.role === 'guest') { clearTimeout(NET.retryT); NET.retryT = setTimeout(netRetry, 1500); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && NET.role === 'guest' && NET.status === 'lost') netRetry(); });
+function netSendState() {
+  if (!G || !G.online) return;
+  const base = NET.rev; G.rev = base + 1; NET.rev = G.rev;
+  netSendRaw({ t: 'state', base, G });
+}
+function netRecv(m) {
+  if (!m || typeof m !== 'object') return;
+  NET.lastSeen = Date.now();
+  if (m.t === 'ping') return;
+  if (m.t === 'hello' && NET.role === 'host') {
+    NET.guest = { name: String(m.name || 'Player 2').slice(0, 14), av: AVIMG[m.av] ? m.av : '🦊' };
+    if (G && G.online) { if (G.players[1]) G.players[1].name = NET.guest.name; netSendRaw({ t: 'host', host: { name: myName(), av: S.seats[0].av } }); netSendRaw({ t: 'state', base: -1, G, force: 1 }); netRender(); }
+    else { netSendRaw({ t: 'host', host: { name: myName(), av: S.seats[0].av } }); netRender(); }
+    return;
+  }
+  if (m.t === 'host' && NET.role === 'guest') { NET.host = m.host; netRender(); return; }
+  if (m.t === 'lobby' && NET.role === 'guest') { // the host went back to the settings
+    G = null; UI.sheet = null; UI.lvl = null; UI.dice = null; UI.screen = 'online'; NET.step = 'join'; NET.rev = 0; netRender(); return;
+  }
+  if (m.t === 'bye') {
+    const who = netOther(); NET.status = 'left'; clearInterval(NET.ping);
+    if (G && G.online) { UI.netMsg = t('netLeft', who); render(); }
+    else { netReset(); NET.step = 'choose'; NET.err = t('netLeft', who); netRender(); }
+    return;
+  }
+  if (m.t === 'state' && m.G) {
+    if (NET.role === 'host' && m.base !== NET.rev) { netSendRaw({ t: 'state', base: -1, G, force: 1 }); return; } // out of date: resend ours
+    const first = !G || !G.online || G.gid !== m.G.gid;
+    G = m.G; NET.rev = G.rev || 0;
+    applyRemote(first);
+  }
+}
+// show a game that arrived from the other device: same effects as a local move, without sending it back
+function applyRemote(first) {
+  if (first) {
+    const fresh = (G.rev || 0) <= 2;
+    UI.screen = 'game'; UI.sheet = null; UI.handoff = null; UI.lvl = null; UI.dice = null; UI.popQ = []; UI.popBusy = false; UI.trackLv = null; UI.shownLv = null;
+    if (fresh) { UI.revealSeen = null; UI.diceSeen = 0; UI.lvlSeen = 0; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); }
+    else { UI.revealSeen = G.reveal ? G.reveal.n : null; UI.diceSeen = G.seq; UI.lvlSeen = G.seq; UI.sfxSeen = G.seq; UI.fxSeen = G.seq; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set([...p.hand, ...E.gear(p), p.cls].filter(Boolean).map(c => c.u))])); }
+    UI.viewer = humans()[0] || 0;
+  }
+  UI.remote = true;
+  try { checkDice(); checkLvl(); checkLogSfx(); render(); } finally { UI.remote = false; }
+  scheduleAI();
+}
+function netStartGame() {
+  if (NET.role !== 'host' || NET.status !== 'connected' || !NET.guest) return;
+  fixSeats();
+  const hav = S.seats[0].av, gav = guestAv();
+  const withAI = !!S.netAI, names = [myName(), NET.guest.name].concat(withAI ? [t('ai')] : []);
+  const avs = [hav, gav].concat(withAI ? [AVS.find(a => a !== hav && a !== gav)] : []);
+  G = E.newGame({ names, sets: activeSets(), ai: names.map((_, i) => i === 2), target: S.target, diff: S.diff, mode: 'duo', first: Math.floor(Math.random() * names.length) });
+  G.av = avs; G.hide = false; G.online = true; G.devs = names.map((_, i) => i === 1 ? 'g' : 'h'); G.gid = Math.random().toString(36).slice(2);
+  NET.rev = 0; S.played = true;
+  UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); UI.trackLv = null; UI.popQ = []; UI.popBusy = false;
+  UI.screen = 'game'; UI.sheet = null; UI.handoff = null; UI.viewer = 0;
+  after();
+}
+function netToLobby() {
+  if (NET.role !== 'host') return;
+  clearTimeout(UI.aiT); netSendRaw({ t: 'lobby' });
+  G = null; UI.sheet = null; UI.lvl = null; UI.dice = null; UI.screen = 'online'; NET.step = 'host'; NET.rev = 0; render();
+}
+function netLeave() {
+  netSendRaw({ t: 'bye' });
+  clearTimeout(UI.aiT);
+  setTimeout(netReset, 300);
+  if (G && G.online) G = null;
+  UI.sheet = null; UI.netMsg = null; UI.lvl = null; UI.dice = null; UI.screen = 'title'; render();
+}
+function onlineHTML() {
+  fixSeats();
+  const you = `<div class="field"><label>${t('netYou')}</label><div class="seat"><button class="av ${AVIMG[S.seats[0].av] ? 'img' : ''}" data-act="av" data-i="0" aria-label="avatar">${avHTML(S.seats[0].av)}</button><input id="nm0" maxlength="14" value="${esc(S.seats[0].name)}" placeholder="${NET.step === 'join' ? 'Player 2' : 'Player 1'}"></div><span style="font-size:13px;opacity:.7">${t('tapAv')}</span></div>`;
+  const err = NET.err ? `<p class="warnx netwarn">${esc(NET.err)}</p>` : '';
+  let body = '';
+  if (NET.step === 'host') {
+    const st = NET.status, g = NET.guest && st === 'connected';
+    const seg = (k, opts) => `<div class="seg">${opts.map(([val, lbl]) => `<button class="${S[k] === val ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${val}">${lbl}</button>`).join('')}</div>`;
+    body = `<div class="netcode"><small>${t('netCodeT')}</small>${st === 'opening' || !NET.code ? `<div class="netspin"></div><p>${t('netOpening')}</p>` : `<div class="codeboxes">${NET.code.split('').map(ch => `<b>${ch}</b>`).join('')}</div>`}</div>
+${g ? `<div class="netok"><span class="av img">${avHTML(guestAv())}</span><b>✅ ${esc(t('netJoined', NET.guest.name))}</b></div>` : st === 'waiting' ? `<div class="netwait"><div class="netspin"></div><p>${t('netWaiting')}</p></div>` : ''}
+${err}${you}
+<div class="field"><label>${t('expT')}</label>${expSummary(activeSets())}${Object.values(E.EXP).map(x => { const on = activeSets().includes(x.id); return `<button class="xrow ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="setX" data-v="${esc(x.id)}"><span class="xchk">${on ? '✓' : ''}</span><span class="e">${x.icon}</span><span class="xt"><b>${esc(x.name[L] || x.name.en)}</b><small>${esc(x.description[L] || x.description.en)}</small></span><span class="xpill"><b>${on ? t('xOn') : t('xOff')}</b><small>${x.door + x.treasure} ${t('cardsW')}</small></span></button>`; }).join('')}</div>
+<div class="field"><label>${t('length')}</label>${seg('target', [[7, t('short')], [10, t('normal')]])}</div>
+<div class="field"><label>${t('netAIT')}</label><div class="seg"><button class="${S.netAI ? '' : 'on'}" data-act="netAI" data-v="0">${t('off')}</button><button class="${S.netAI ? 'on' : ''}" data-act="netAI" data-v="1">🤖 ${t('ai')}</button></div></div>
+${S.netAI ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div><div class="field"><label>${t('diffT')}</label>${seg('diff', [['easy', t('easy')], ['normal', t('hard')]])}</div>` : ''}
+<div class="acts"><button class="btn" data-act="netStart" ${g && monsterCount() >= 10 ? '' : 'disabled'}>${t('netStart')}</button><button class="btn ghost" data-act="netBack">${t('netCancel')}</button></div>`;
+  } else if (NET.step === 'join') {
+    const st = NET.status;
+    body = `${st === 'connected' ? `<div class="netok"><span class="av img">${avHTML(NET.host ? NET.host.av : '🦁')}</span><b>✅ ${esc(t('netWaitHost', netOther()))}</b></div><div class="netspin"></div>` : `
+<div class="field"><label>${t('netCodeIn')}</label><input id="netCode" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(NET.codeDraft || '')}" placeholder="ABCD"></div>
+${st === 'connecting' ? `<div class="netwait"><div class="netspin"></div><p>${t('netConnecting')}</p></div>` : ''}`}
+${err}${st === 'connected' ? '' : you}
+<div class="acts">${st === 'connected' || st === 'connecting' ? '' : `<button class="btn" data-act="netJoinGo">${t('netJoinGo')}</button>`}<button class="btn ghost" data-act="netBack">${t('netCancel')}</button></div>`;
+  } else {
+    body = `<p>${t('netIntro')}</p>${err}
+<div class="netpick"><button data-act="netHost"><span>🏠</span><b>${t('netHostB')}</b><small>${t('netHostS')}</small></button><button data-act="netJoinStep"><span>🔑</span><b>${t('netJoinB')}</b><small>${t('netJoinS')}</small></button></div>
+<p class="xhelp">${t('netHint')}</p>
+<div class="acts"><button class="btn ghost" data-act="netBack">${t('back')}</button></div>`;
+  }
+  return `<div class="ov menu"><div class="box"><h2>${t('netT')}</h2>${body}</div></div>`;
+}
+
 // ---------- Pause menu ----------
 function pauseHTML() {
   const ai = G.players.some(p => p.ai);
@@ -682,8 +907,8 @@ function pauseHTML() {
 </div>
 <div class="field"><label>${t('soundT')}</label><div class="seg"><button class="${S.sound ? 'on' : ''}" data-act="${S.sound ? 'noop' : 'snd'}">🔊 ${t('onW')}</button><button class="${S.sound ? '' : 'on'}" data-act="${S.sound ? 'snd' : 'noop'}">🔇 ${t('off')}</button></div></div>
 ${ai ? `<div class="field"><label>${t('speedT')}</label>${seg('speed', [['relaxed', t('spRelaxed')], ['normal', t('spNormal')], ['fast', t('spFast')]])}</div>` : ''}
-<div class="pquit"><button class="btn ghost" data-act="quit">${t('quitB')}</button><button class="btn ghost red-t" data-act="newAsk">${t('newB')}</button></div>
-<p class="xhelp">${t('quitHint')}</p></div></div>`;
+${G.online ? `<div class="pquit">${NET.role === 'host' ? `<button class="btn ghost" data-act="netLobbyGo">${t('netLobby')}</button>` : ''}<button class="btn ghost red-t" data-act="netLeaveAsk">${t('netLeave')}</button></div>` : `<div class="pquit"><button class="btn ghost" data-act="quit">${t('quitB')}</button><button class="btn ghost red-t" data-act="newAsk">${t('newB')}</button></div>
+<p class="xhelp">${t('quitHint')}</p>`}</div></div>`;
 }
 
 // ---------- Hall of Heroes ----------
@@ -702,7 +927,9 @@ function hallBeat(i, ids) {
 }
 function hallGameOver() {
   if (!G || G.phase !== 'over' || G.hallDone) return;
-  G.hallDone = true;
+  const done = store.get('thbl.hallDone') || [];
+  if (G.gid && done.includes(G.gid)) return;
+  if (G.gid) store.set('thbl.hallDone', done.concat(G.gid).slice(-30)); else G.hallDone = true;
   G.players.forEach((p, i) => { const r = hallRow(i); r.played++; if (i === G.winner) r.wins++; r.last = Date.now(); });
   store.set('thbl.heroes', HALL); save();
 }
@@ -752,7 +979,7 @@ function rulesHTML() {
 <div class="acts"><button class="btn" data-act="closeS">${t('close')}</button></div></div></div>`;
 }
 
-function grabNames() { if (!S.seats) return; for (let i = 0; i < 4; i++) { const e2 = document.getElementById('nm' + i); if (e2) S.seats[i].name = e2.value; } }
+function grabNames() { const ci = document.getElementById('netCode'); if (ci) NET.codeDraft = ci.value; if (!S.seats) return; for (let i = 0; i < 4; i++) { const e2 = document.getElementById('nm' + i); if (e2) S.seats[i].name = e2.value; } }
 function activeSets() { const all = Object.keys(E.EXP); const s = (S.sets || all).filter(x => all.includes(x)); return s.length ? s : all; }
 function monsterCount() { return activeSets().reduce((n, k) => n + E.EXP[k].monsters, 0); }
 function canContinue() { if (G && G.phase !== 'over') return 'closeSetup'; const sv = store.get('thbl.game'); return sv && sv.G && sv.G.phase !== 'over' ? 'resume' : null; }
@@ -772,7 +999,7 @@ function quickSummary() {
 function titleHTML() {
   const c = canContinue(), q = !c && S.played;
   return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
-<div class="acts">${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button></div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
+<div class="acts">${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button>${netOK() ? `<button class="btn ghost" data-act="net">📶 ${t('netB')}</button>` : ''}</div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
 // "Playing with 🏰 Core Set + 👾 Monster Mash · 192 cards · 60 monsters"
 function expSummary(ids) {
@@ -862,7 +1089,7 @@ function confetti() {
 function toast(msg) { const el = $('#toast'); el.innerHTML = `<div class="toast">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => el.innerHTML = '', 2200); }
 
 // ---------- Flow ----------
-function save() { if (G) store.set('thbl.game', { G, L }); store.set('thbl.settings', { S, L }); }
+function save() { if (G && !G.online) store.set('thbl.game', { G, L }); store.set('thbl.settings', { S, L }); }
 function after() {
   save();
   checkDice();
@@ -870,11 +1097,13 @@ function after() {
   checkLogSfx();
   if (G && G.phase !== 'over' && humans().length > 1) { const a = E.actor(G); if (a != null && !isAI(a) && a !== UI.viewer && UI.handoff == null) { if (hiding()) UI.handoff = a; else UI.viewer = a; } }
   render(); scheduleAI();
+  if (G && G.online && NET.role && !UI.remote) netSendState();
 }
 function revealPending() { return G && G.reveal && G.reveal.n !== UI.revealSeen; }
 function scheduleAI() {
   clearTimeout(UI.aiT); UI.aiT = null;
-  if (!G || G.phase === 'over' || UI.screen !== 'game' || UI.dice || UI.lvl || (UI.sheet && /^(pause|confirmNew)$/.test(UI.sheet.type))) return;
+  if (!G || G.phase === 'over' || UI.screen !== 'game' || UI.dice || UI.lvl || (UI.sheet && /^(pause|confirmNew|confirmLeave)$/.test(UI.sheet.type))) return;
+  if (G.online && NET.role !== 'host') return; // computer players run on the host device
   const a = E.actor(G); if (a == null || !isAI(a)) {
     if (revealPending()) { clearTimeout(UI.revealT); UI.revealT = setTimeout(() => { if (revealPending()) { UI.revealSeen = G.reveal.n; render(); } }, 4200); }
     return;
@@ -899,7 +1128,7 @@ function startGame(resume) {
     const names = seats.map(x => x.name.trim() || (x.type === 'ai' ? (nAI > 1 ? `${t('ai')} ${++ki}` : t('ai')) : `Player ${S.seats.indexOf(x) + 1}`));
     const nh = seats.filter(x => x.type === 'human').length;
     G = E.newGame({ names, sets: activeSets(), ai: seats.map(x => x.type === 'ai'), target: S.target, diff: S.diff, mode: nh > 1 ? 'duo' : 'ai', first: Math.floor(Math.random() * seats.length) });
-    G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide; S.played = true;
+    G.av = seats.map(x => x.av); G.hide = nh > 1 && S.hide; S.played = true; G.gid = Math.random().toString(36).slice(2);
     UI.revealSeen = null; UI.diceSeen = 0; UI.dice = null; UI.lvlSeen = 0; UI.lvl = null; UI.shownLv = null; UI.sfxSeen = 0; UI.handSeen = Object.fromEntries(G.players.map((p, i) => [i, new Set()])); UI.trackLv = null; UI.popQ = []; UI.popBusy = false;
   }
   UI.screen = 'game'; UI.sheet = null; UI.handoff = null;
@@ -930,6 +1159,17 @@ document.addEventListener('click', ev => {
     case 'more': grabNames(); UI.more = !UI.more; render(); break;
     case 'rTab': UI.rTab = el.dataset.v; render(); { const o = $('#ovl .ov'); if (o) o.scrollTop = 0; } break;
     case 'noop': break;
+    case 'net': UI.screen = 'online'; if (!NET.role) NET.step = 'choose'; render(); break;
+    case 'netHost': grabNames(); netHost(); break;
+    case 'netJoinStep': grabNames(); netReset(); NET.step = 'join'; NET.role = null; render(); break;
+    case 'netJoinGo': grabNames(); save(); netJoin(NET.codeDraft); break;
+    case 'netBack': grabNames(); save(); netReset(); UI.screen = 'title'; render(); break;
+    case 'netAI': grabNames(); S.netAI = el.dataset.v === '1'; save(); render(); break;
+    case 'netStart': grabNames(); save(); netStartGame(); break;
+    case 'netLeaveAsk': UI.sheet = { type: 'confirmLeave' }; render(); break;
+    case 'netLeaveGo': netLeave(); break;
+    case 'netLobbyGo': netToLobby(); break;
+    case 'netOk': UI.netMsg = null; netReset(); if (G && G.online) G = null; UI.sheet = null; UI.screen = 'title'; render(); break;
     case 'album': UI.albPrev = UI.screen; UI.back = UI.sheet && UI.sheet.type === 'pause'; UI.sheet = null; UI.screen = 'album'; UI.albSel = null; render(); break;
     case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; if (UI.back) UI.sheet = { type: 'pause' }; UI.back = false; render(); break;
     case 'albSel': UI.albSel = el.dataset.id || null; render(); break;
@@ -944,7 +1184,7 @@ document.addEventListener('click', ev => {
     case 'play': startGame(false); break;
     case 'setX': { grabNames(); const id = el.dataset.v, cur = activeSets(); S.sets = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]; if (!S.sets.length) S.sets = [id]; save(); render(); break; }
     case 'resume': startGame(true); break;
-    case 'again': G = null; store.del('thbl.game'); startGame(false); break;
+    case 'again': if (G && G.online) { if (NET.role === 'host') netStartGame(); break; } G = null; store.del('thbl.game'); startGame(false); break;
     case 'change': G = null; store.del('thbl.game'); UI.screen = 'setup'; render(); break;
     case 'lvlOk': closeLvl(); break;
     case 'diceOk': if (UI.dice && UI.dice.landed) closeDice(); break;
