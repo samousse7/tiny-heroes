@@ -11,5 +11,6 @@ TinyHeroes.releaseAt = {
 };
 // Shown on the setup screen as "coming soon" (not playable yet). Rows with an id disappear once that set is loaded.
 TinyHeroes.comingSoon = [
-  { id: 'vikings', icon: '⛵', name: 'Viking expansion', note: 'Releasing 18 December at 3 PM' }
+  { id: 'vikings', icon: '⛵', name: 'Viking expansion', note: 'Releasing 18 December at 3 PM' },
+  { id: 'france', icon: '🥖', name: 'France expansion', note: 'Coming soon' }
 ];

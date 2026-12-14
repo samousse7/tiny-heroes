@@ -15,7 +15,7 @@ const DOOR_KINDS = ['monster', 'booster', 'curse', 'class', 'wander', 'event'];
 const KINDS = [...DOOR_KINDS, 'equip', 'oneshot', 'levelup', 'chest', 'steal'];
 const EFF_IN = { level: e => ({ t: 'lvl', n: e.n || 1 }), cards: e => ({ t: 'cards', n: e.n || 1 }), item: e => ({ t: 'slot', s: e.slot }), bestItem: () => ({ t: 'best' }), class: () => ({ t: 'class' }), dazed: e => ({ t: 'hiccup', n: e.n || 3 }), stealItem: () => ({ t: 'steal' }), drainLevel: () => ({ t: 'drain' }), giveCards: e => ({ t: 'gift', n: e.n || 1 }) };
 const SLOTS_OK = ['head', 'armor', 'feet', 'hands'];
-const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus', 'shield', 'loner', 'rune'];
+const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus', 'shield', 'loner', 'rune', 'team', 'chef', 'mime'];
 function effIn(e, where) {
   const f = e && EFF_IN[e.t];
   if (!f) throw new Error(`unknown effect "${e && e.t}" in ${where}`);
@@ -50,7 +50,7 @@ function cardIn(c, exp) {
       break;
     case 'oneshot':
       if (c.bonus) d.bonus = c.bonus; else { d.fx = { escape: 'invis', reroll: 'reroll', sleep: 'shoo' }[c.effect]; if (!d.fx) throw new Error(`oneshot needs bonus or effect in ${where}`); }
-      d.gold = c.gold || 0; break;
+      d.gold = c.gold || 0; d.food = !!c.food; break;
     case 'chest': d.draw = c.draw || 2; break;
     case 'steal': d.fx = c.from === 'item' ? 'item' : 'hand'; break;
   }
@@ -90,6 +90,9 @@ function powerText(p, L) {
     case 'shield': return 'The first time each turn a monster catches you, your shield blocks all its bad stuff.';
     case 'loner': return 'You never ask for help. You don\'t need it!';
     case 'rune': return 'Before opening the door, peek at it. Once per turn you can send it to the bottom of the deck.';
+    case 'team': return `All for one! +${p.n || 3} in any fight where someone helps.`;
+    case 'chef': return `Food cards give you +${p.n || 2} extra.`;
+    case 'mime': return 'Invisible wall! Each turn, the first card someone plays to make your monster stronger is blocked.';
     case 'bonus': return p.tag ? (`+${p.n} against ${tagName(p.tag, L)} monsters.`) : p.alone ? (`+${p.n} when you fight without help.`) : (`+${p.n} in all your fights.`);
   }
   return '';
@@ -391,10 +394,13 @@ function pStr(G) {
     let s = 0;
     for (const c of gear(p)) if (D(c).vs) for (const [t, n] of Object.entries(D(c).vs)) if (tags.has(t)) s += n;
     for (const b of getP(p, 'bonus')) { if (b.tag) { if (tags.has(b.tag)) s += b.n; } else if (b.alone) { if (fighter && cb.helper == null) s += b.n; } else s += b.n; }
+    if (cb.helper != null) for (const b of getP(p, 'team')) s += b.n || 3;
     return s;
   };
   return strength(A) + extra(A, true) + cb.pBonus + cb.wiz - hval(A) + (cb.helper != null ? strength(G.players[cb.helper]) + extra(G.players[cb.helper], false) : 0);
 }
+function chefExtra(p, d) { return d.food ? getP(p, 'chef').reduce((s, x) => s + (x.n || 2), 0) : 0; }
+function mimeBlocks(G, pi, d) { const A = G.players[G.cur]; return pi !== G.cur && hasP(A, 'mime') && A.mimeT !== G.turn && (d.kind === 'oneshot' || d.dbl || d.mod > 0); }
 function winning(G) { const a = pStr(G), b = mStr(G); return hasP(G.players[G.cur], 'winTies') ? a >= b : a > b; }
 function wizCap(p) { return getP(p, 'discard').reduce((s, x) => Math.max(s, (x.n || 2) * (x.max || 3)), 0); }
 function wizStep(p) { const x = getP(p, 'discard')[0]; return x ? (x.n || 2) : 2; }
@@ -421,9 +427,10 @@ function playCombat(G, pi, u, opt, extra) {
   const cb = G.combat, p = G.players[pi], c = p.hand.find(x => x.u === u);
   if (!c || !combatOptions(G, pi, c).includes(opt)) return { err: 'notNow' };
   const d = D(c);
-  if (opt === 'me') { take(p, u); cb.pBonus += d.bonus; cb.played.push(c); log(G, 'boostP', { p: pi, c: c.d, n: d.bonus, q: G.cur }); }
+  if (opt === 'me') { const n = d.bonus + chefExtra(p, d); take(p, u); cb.pBonus += n; cb.played.push(c); log(G, 'boostP', { p: pi, c: c.d, n, q: G.cur }); }
   else if (opt[0] === 'm') {
     const m = cb.ms[+opt.slice(1)]; take(p, u); cb.played.push(c);
+    if (mimeBlocks(G, pi, d)) { G.players[G.cur].mimeT = G.turn; log(G, 'mime', { p: G.cur, c: c.d }); cb.last = { p: pi, c: c.d, n: G.seq }; afterPlay(G, pi); return { ok: 1 }; }
     let n = d.kind === 'booster' ? d.mod : d.bonus;
     if (d.dbl) { n = D(m.c).lvl; m.tr += D(m.c).tr; }
     if (d.kind === 'booster') { m.mod += n; if (!d.dbl) m.tr += d.trMod; } else m.mod += n;
@@ -559,7 +566,7 @@ function aiStep(G) {
       if (!cb.aiDec[pi]) { pass(G); return true; }
       const opts = [];
       for (const c of p.hand) { const d = D(c); const os = combatOptions(G, pi, c);
-        if (os.includes('m0')) opts.push({ c, opt: 'm0', n: d.dbl ? D(cb.ms[0].c).lvl : d.kind === 'booster' ? d.mod : d.bonus });
+        if (os.includes('m0') && !mimeBlocks(G, pi, d)) opts.push({ c, opt: 'm0', n: d.dbl ? D(cb.ms[0].c).lvl : d.kind === 'booster' ? d.mod : d.bonus });
         if (os.includes('wander')) { const mons = p.hand.filter(x => D(x).kind === 'monster').sort((a, b) => D(b).lvl - D(a).lvl); opts.push({ c, opt: 'wander', n: D(mons[0]).lvl, ex: mons[0].u }); } }
       const good = opts.filter(x => x.n > 0).sort((a, b) => a.n - b.n);
       const gap = pStr(G) - mStr(G) + (hasP(A, 'winTies') ? 1 : 0);

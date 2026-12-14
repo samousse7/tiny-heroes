@@ -106,6 +106,7 @@ const LOG = {
     event: a => `${pn(a.p)} uses ${cn(a.c)}!`, evLvl: a => `${pn(a.p)} goes up a level!`, evTr: a => `${pn(a.p)} draws ${a.n} treasure${a.n > 1 ? 's' : ''}.`, evDoor: a => `${pn(a.p)} draws ${a.n} Door card${a.n > 1 ? 's' : ''}.`,
     offer: a => `${pn(a.p)} offers ${pn(a.q)} a trade.`, tradeNo: a => `${pn(a.p)} says no thanks to ${pn(a.q)}'s trade.`, tradeOff: a => `${pn(a.p)} cancels the trade offer.`, tradeGone: a => `The trade can't happen any more.`,
     traded: a => `${pn(a.p)} and ${pn(a.q)} trade: ${a.give.map(cn).join(', ') || 'nothing'} for ${a.get.map(cn).join(', ') || 'nothing'}.`,
+    mime: a => `${pn(a.p)}'s invisible wall blocks ${cn(a.c)}! 🤡`,
     shield: a => `${pn(a.p)}'s shield blocks ${cn(a.m)}'s bad stuff! 🛡️`, rune: a => `${pn(a.p)} sends the next door to the bottom of the deck. 🔮`,
     stealCard: a => `${pn(a.p)} steals a card from ${pn(a.q)}!`, stealItem: a => `${pn(a.p)} swipes ${cn(a.c)} from ${pn(a.q)}!`, stealNone: a => `${pn(a.p)} finds nothing to steal.`,
     drain: a => `${pn(a.q)} steals a level from ${pn(a.p)}!`, gift: a => `${pn(a.p)} gives ${a.n} card${a.n > 1 ? 's' : ''} to ${pn(a.q)}.`,
@@ -305,7 +306,7 @@ ${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="t
 <div class="dtap">${esc(t('tapCont'))}</div></div></div>`;
 }
 function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
-const LOGSFX = { shield: 'equip', rune: 'whoosh', traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
+const LOGSFX = { mime: 'whoosh', shield: 'equip', rune: 'whoosh', traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
 // When a computer player plays a card, show it briefly in the middle of the board.
 const SHOWCARD = ['equips', 'becomes', 'levelUp', 'cursed', 'boostP', 'boostM', 'event', 'trouble'];
 function cardPop(e) {
@@ -1041,7 +1042,7 @@ function rulesHTML() {
 <p class="xhelp">🤝 <b>Trading:</b> outside fights, tap <b>Trade</b> on another hero to swap items. You can offer items from your hand or that you wear, and ask for items they wear.</p>
 <p class="xhelp">👻 <b>Spooky</b> monsters: some gear and the Ghost Hunter are extra strong against them.</p>`;
   else body = `<p>Take a class card to get a special power. You can only have one class at a time.</p>
-<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}${rx('v_berserker', '<b>Berserker</b> +3 always, but never asks for help')}${rx('v_shieldmaiden', '<b>Shieldmaiden</b> First catch each turn does nothing')}${rx('v_runecaster', '<b>Rune Caster</b> Peeks at the next door, can send it away')}</div>${E.EXP.vikings ? '\n<p class="xhelp">❄️ <b>Frosty</b> monsters (Vikings set): fire gear like the Torch is extra strong against them.</p>' : ''}`;
+<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}${rx('v_berserker', '<b>Berserker</b> +3 always, but never asks for help')}${rx('v_shieldmaiden', '<b>Shieldmaiden</b> First catch each turn does nothing')}${rx('v_runecaster', '<b>Rune Caster</b> Peeks at the next door, can send it away')}${rx('f_musketeer', '<b>Musketeer</b> +3 when someone helps')}${rx('f_chefclass', '<b>Chef</b> Food cards give +2 extra')}${rx('f_mime', '<b>Mime</b> Blocks the first card that makes your monster stronger')}</div>${E.EXP.vikings ? '\n<p class="xhelp">❄️ <b>Frosty</b> monsters (Vikings set): fire gear like the Torch is extra strong against them.</p>' : ''}`;
   return `<div class="ov rules"><div class="box"><h2>${t('rulesT2')}</h2>
 <div class="rtabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="rTab" data-v="${k}">${l}</button>`).join('')}</div>
 <div class="rbody">${body}</div>
