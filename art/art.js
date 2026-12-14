@@ -48,7 +48,13 @@
     'v_rowed', 'v_beard', 'v_saga', 'v_b_frost', 'v_b_wolves', 'v_b_seasick',
     'v_b_cousin', 'v_c_beard', 'v_c_sea', 'v_c_oar', 'v_c_helmet', 'v_c_fish',
     'v_c_norns', 'v_c_prank', 'v_c_storm', 'v_e_feast', 'v_e_lights', 'v_e_raid',
-    'v_e_sauna', 'v_e_hoard', 'v_wander', 'v_berserker', 'v_shieldmaiden', 'v_runecaster'
+    'v_e_sauna', 'v_e_hoard', 'v_wander', 'v_berserker', 'v_shieldmaiden', 'v_runecaster',
+    // france (not released yet)
+    'f_pigeon', 'f_escargot', 'f_dahu', 'f_cheese', 'f_poodle', 'f_korrigans', 'f_geese',
+    'f_gargoyle', 'f_dough', 'f_pig', 'f_bees', 'f_swan', 'f_wolf', 'f_skeletons',
+    'f_drac', 'f_ghost', 'f_armour', 'f_mistral', 'f_loupgarou', 'f_chef', 'f_melusine',
+    'f_cake', 'f_cyclists', 'f_tide', 'f_gevaudan', 'f_eiffel', 'f_tarasque', 'f_badfairy',
+    'f_gargantua'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
