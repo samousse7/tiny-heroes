@@ -33,7 +33,10 @@
     'c_slip', 'c_nap', 'net', 'bard', 'hunter', 'barbarian',
     'mom', 'hungry', 'armored', 'tiny', 'e_fountain', 'e_nap',
     'e_room', 'e_shop', 'e_picnic',
-    'c_skunk', 'c_frog', 'c_magnet', 'c_thief', 'c_oops', 'c_moths'
+    'c_skunk', 'c_frog', 'c_magnet', 'c_thief', 'c_oops', 'c_moths',
+    // vikings (not released yet)
+    'v_puffin', 'v_lemming', 'v_tomte', 'v_goat', 'v_seagull', 'v_reindeer', 'v_walrus', 'v_bear',
+    'v_icebat', 'v_owl', 'v_draugr', 'v_wolves', 'v_lindworm', 'v_ghostship', 'v_icetroll', 'v_yulecat'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
