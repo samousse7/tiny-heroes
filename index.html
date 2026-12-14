@@ -434,6 +434,9 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .xrow.on .xpill b{background:#2f7a4f;color:#fff}
 .xrow:not(.on){opacity:.62}
 .xrow:not(.on) .e{filter:grayscale(1)}
+.xrow.soon{opacity:.75;border-style:dashed;cursor:default;background:repeating-linear-gradient(135deg,#4b2a6e0d 0 10px,#4b2a6e1a 10px 20px)}
+.xrow.soon .xchk{background:#4b2a6e33;border-color:#4b2a6e55;font-size:14px}
+.xrow.soon .xpill b{background:var(--plum);color:#fff}
 .xrow.static{cursor:default;opacity:1}
 .xhelp{font-size:13px;opacity:.7;font-weight:700}
 .hb.hsets{font-size:18px;letter-spacing:2px;padding:0 10px;white-space:nowrap}
@@ -564,7 +567,7 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612141340';</script>
+<script>window.TH_VERSION = '202612141715';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>

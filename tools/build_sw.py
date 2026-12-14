@@ -12,12 +12,15 @@ KEEP_DIRS = ['js', 'expansions', 'art']
 KEEP_EXT = {'.html', '.js', '.webp', '.png', '.webmanifest', '.json'}
 SKIP = {'expansions/_template.js', 'sw.js'}
 
+import re
+listed = set(re.findall(r"'([a-z0-9-]+)'", open(os.path.join(ROOT, 'expansions', 'manifest.js')).read().split('comingSoon')[0]))
 files = ['./', 'index.html', 'manifest.webmanifest']
 for d in KEEP_DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):
         for n in sorted(names):
             rel = os.path.relpath(os.path.join(base, n), ROOT).replace(os.sep, '/')
-            if os.path.splitext(n)[1] in KEEP_EXT and rel not in SKIP:
+            unlisted = rel.startswith('expansions/') and n != 'manifest.js' and n[:-3] not in listed
+            if os.path.splitext(n)[1] in KEEP_EXT and rel not in SKIP and not unlisted:
                 files.append(rel)
 files = sorted(set(files), key=lambda f: (f != './', f))
 
