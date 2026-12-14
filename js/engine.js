@@ -15,7 +15,7 @@ const DOOR_KINDS = ['monster', 'booster', 'curse', 'class', 'wander', 'event'];
 const KINDS = [...DOOR_KINDS, 'equip', 'oneshot', 'levelup', 'chest', 'steal'];
 const EFF_IN = { level: e => ({ t: 'lvl', n: e.n || 1 }), cards: e => ({ t: 'cards', n: e.n || 1 }), item: e => ({ t: 'slot', s: e.slot }), bestItem: () => ({ t: 'best' }), class: () => ({ t: 'class' }), dazed: e => ({ t: 'hiccup', n: e.n || 3 }), stealItem: () => ({ t: 'steal' }), drainLevel: () => ({ t: 'drain' }), giveCards: e => ({ t: 'gift', n: e.n || 1 }) };
 const SLOTS_OK = ['head', 'armor', 'feet', 'hands'];
-const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus'];
+const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus', 'shield', 'loner', 'rune'];
 function effIn(e, where) {
   const f = e && EFF_IN[e.t];
   if (!f) throw new Error(`unknown effect "${e && e.t}" in ${where}`);
@@ -87,6 +87,9 @@ function powerText(p, L) {
     case 'discard': return `In your fight: discard up to ${p.max || 3} cards from your hand, +${p.n || 2} for each.`;
     case 'flee': return `You run away on a ${p.n} or more instead of 5.`;
     case 'treasure': return `When you win a fight, draw ${p.n || 1} extra treasure${(p.n || 1) > 1 ? 's' : ''}.`;
+    case 'shield': return 'The first time each turn a monster catches you, your shield blocks all its bad stuff.';
+    case 'loner': return 'You never ask for help. You don\'t need it!';
+    case 'rune': return 'Before opening the door, peek at it. Once per turn you can send it to the bottom of the deck.';
     case 'bonus': return p.tag ? (`+${p.n} against ${tagName(p.tag, L)} monsters.`) : p.alone ? (`+${p.n} when you fight without help.`) : (`+${p.n} in all your fights.`);
   }
   return '';
@@ -336,6 +339,18 @@ function discardCard(G, pi, u) {
   return { ok: 1 };
 }
 
+// ---------- Rune Caster ----------
+function runePeek(G, pi) {
+  const p = G.players[pi];
+  if (pi !== G.cur || G.phase !== 'start' || !hasP(p, 'rune') || !G.door.length) return null;
+  return G.door[G.door.length - 1];
+}
+function canRune(G, pi) { return !!runePeek(G, pi) && G.runeT !== G.turn && G.door.length > 1; }
+function runeSkip(G, pi) {
+  if (!canRune(G, pi)) return { err: 'notNow' };
+  G.door.unshift(G.door.pop()); G.runeT = G.turn; log(G, 'rune', { p: pi });
+  return { ok: 1 };
+}
 // ---------- Turn flow ----------
 function kickDoor(G) {
   if (G.phase !== 'start') return { err: 'notNow' };
@@ -431,7 +446,7 @@ function playCombat(G, pi, u, opt, extra) {
   afterPlay(G, pi);
   return { ok: 1 };
 }
-function canAskHelp(G) { const cb = G.combat; return cb && cb.stage === 'act' && !cb.asked && cb.helper == null && !cb.ms.some(m => D(m.c).sp.noHelp); }
+function canAskHelp(G) { const cb = G.combat; return cb && cb.stage === 'act' && !cb.asked && cb.helper == null && !cb.ms.some(m => D(m.c).sp.noHelp) && !hasP(G.players[G.cur], 'loner'); }
 function askHelp(G, target) { if (!canAskHelp(G)) return { err: 'notNow' }; const t = target != null && target !== G.cur ? target : nextOf(G, G.cur); G.combat.stage = 'help'; G.combat.helpAsk = t; G.combat.asked = true; log(G, 'askHelp', { p: G.cur, q: t }); return { ok: 1 }; }
 function answerHelp(G, yes) {
   const cb = G.combat; if (!cb || cb.stage !== 'help') return { err: 'notNow' };
@@ -486,7 +501,11 @@ function rollFlee(G, forced) {
 }
 function acceptBad(G) {
   const cb = G.combat; if (!cb || cb.stage !== 'fleeFail') return { err: 'notNow' };
-  const m = cb.ms[cb.fi]; applyEffects(G, G.cur, D(m.c).bad, m.c); nextFlee(G); return { ok: 1 };
+  const m = cb.ms[cb.fi], A = G.players[G.cur];
+  // Shieldmaiden: the first catch each turn does nothing
+  if (hasP(A, 'shield') && A.shieldT !== G.turn) { A.shieldT = G.turn; log(G, 'shield', { p: G.cur, m: m.c.d }); }
+  else applyEffects(G, G.cur, D(m.c).bad, m.c);
+  nextFlee(G); return { ok: 1 };
 }
 function nextFlee(G) { const cb = G.combat; cb.fi++; cb.roll = null; if (cb.fi >= cb.ms.length) endCombat(G); else cb.stage = 'flee'; }
 function endCombat(G) {
@@ -588,7 +607,11 @@ function aiStep(G) {
   const jg = junk.reduce((s, c) => s + D(c).gold, 0);
   if (jg >= 1000 && p.level + 1 < G.target) { sell(G, pi, junk.map(c => c.u)); return true; }
   for (const c of p.hand) if (D(c).kind === 'curse' && G.phase !== 'discard' && once(c, 'curse')) { curseOpp(G, pi, c.u, leader()); return true; }
-  if (G.phase === 'start') { kickDoor(G); return true; }
+  if (G.phase === 'start') {
+    const top = canRune(G, G.cur) && D(runePeek(G, G.cur));
+    if (top && (top.kind === 'curse' || (top.kind === 'monster' && top.lvl >= strength(G.players[G.cur]) + 2))) { runeSkip(G, G.cur); return true; }
+    kickDoor(G); return true;
+  }
   if (G.phase === 'afterDoor') {
     const s = strength(p) - hval(p);
     const m = p.hand.filter(c => D(c).kind === 'monster' && D(c).lvl + vsBonus(D(c), p) + 2 < s).sort((a, b) => D(b).lvl - D(a).lvl)[0];
@@ -644,6 +667,6 @@ function aiTradeOk(G) {
 // (discard, sell, equip, play a card), the turn passes on.
 function settleDiscard(G) { if (G && G.phase === 'discard' && G.players[G.cur].hand.length <= 5) nextPlayer(G); }
 function settled(fn) { return function (G) { const r = fn.apply(null, arguments); settleDiscard(G); return r; }; }
-const API = { tradeGive, tradeGet, canTrade, offerTrade, answerTrade, cancelTrade, nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
+const API = { runePeek, canRune, runeSkip, tradeGive, tradeGet, canTrade, offerTrade, answerTrade, cancelTrade, nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof window !== 'undefined') window.TinyHeroes = API;

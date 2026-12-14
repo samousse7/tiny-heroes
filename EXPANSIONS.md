@@ -60,6 +60,9 @@ Monsters of level 10 or more give 2 levels instead of 1.
 - `{ t: 'bonus', n: 3, tag: 'frosty' }` +3 against monsters with that tag
 - `{ t: 'treasure', n: 1 }` 1 extra treasure after each win
 - `{ t: 'discard', n: 2, max: 3 }` discard up to 3 cards in a fight, +2 each
+- `{ t: 'shield' }` the first time each turn a monster catches you, its bad stuff is blocked
+- `{ t: 'loner' }` can never ask for help (combine with a bonus)
+- `{ t: 'rune' }` peek at the next door before opening it, and once per turn send it to the bottom of the deck
 
 **event** (a lucky break): `effects` from `{ t: 'level' }`, `{ t: 'treasure', n: 2 }`, `{ t: 'door', n: 1 }`.
 

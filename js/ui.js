@@ -81,6 +81,7 @@ const T = {
     netResumeT: '📶 Continuing online game', netResumeB: n => `📶 Continue online game with ${n}`, netRejoinB: n => `📶 Rejoin ${n}'s game`,
     netCodeHelp: 'On the other device, tap “Rejoin” on the title screen, or “Play on 2 devices”, then “Join a game” with this code.',
     netNoRoomRe: n => `${n}'s game isn't open yet. Ask ${n} to open Tiny Heroes and tap “Continue online game”, then try again.`,
+    runeNext: 'Next door', runeB: 'Send it away', runeUsed: 'Your rune magic is used up this turn.',
     albB: 'Monster album', albT: '📖 Monster Album', albP: (f, n) => `Found ${f} of ${n} monsters`, albB2: n => `${n} beaten`, albNew: n => `📖 New in your album: ${n}!`,
     albBeat: n => `⭐ Beaten ${n === 1 ? 'once' : n + ' times'}`, albNot: 'Not beaten yet. Can you do it?', albHint: 'Open doors in the dungeon to meet monsters and fill your album!',
     winT: n => `${n} wins!`, winS: 'What a hero! What loot!', again: 'Play again', menu: 'Menu',
@@ -105,6 +106,7 @@ const LOG = {
     event: a => `${pn(a.p)} uses ${cn(a.c)}!`, evLvl: a => `${pn(a.p)} goes up a level!`, evTr: a => `${pn(a.p)} draws ${a.n} treasure${a.n > 1 ? 's' : ''}.`, evDoor: a => `${pn(a.p)} draws ${a.n} Door card${a.n > 1 ? 's' : ''}.`,
     offer: a => `${pn(a.p)} offers ${pn(a.q)} a trade.`, tradeNo: a => `${pn(a.p)} says no thanks to ${pn(a.q)}'s trade.`, tradeOff: a => `${pn(a.p)} cancels the trade offer.`, tradeGone: a => `The trade can't happen any more.`,
     traded: a => `${pn(a.p)} and ${pn(a.q)} trade: ${a.give.map(cn).join(', ') || 'nothing'} for ${a.get.map(cn).join(', ') || 'nothing'}.`,
+    shield: a => `${pn(a.p)}'s shield blocks ${cn(a.m)}'s bad stuff! 🛡️`, rune: a => `${pn(a.p)} sends the next door to the bottom of the deck. 🔮`,
     stealCard: a => `${pn(a.p)} steals a card from ${pn(a.q)}!`, stealItem: a => `${pn(a.p)} swipes ${cn(a.c)} from ${pn(a.q)}!`, stealNone: a => `${pn(a.p)} finds nothing to steal.`,
     drain: a => `${pn(a.q)} steals a level from ${pn(a.p)}!`, gift: a => `${pn(a.p)} gives ${a.n} card${a.n > 1 ? 's' : ''} to ${pn(a.q)}.`,
     boostP: a => `${pn(a.p)} plays ${cn(a.c)}: +${a.n} for ${pn(a.q)}!`, boostM: a => `${pn(a.p)} plays ${cn(a.c)} on ${cn(a.m)}: ${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}!`,
@@ -303,7 +305,7 @@ ${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="t
 <div class="dtap">${esc(t('tapCont'))}</div></div></div>`;
 }
 function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
-const LOGSFX = { traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
+const LOGSFX = { shield: 'equip', rune: 'whoosh', traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
 // When a computer player plays a card, show it briefly in the middle of the board.
 const SHOWCARD = ['equips', 'becomes', 'levelUp', 'cursed', 'boostP', 'boostM', 'event', 'trouble'];
 function cardPop(e) {
@@ -653,7 +655,12 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     mid = `<div class="piles"><div class="pile door" aria-label="Door deck"><b>${G.door.length}</b></div><div class="pile tr" aria-label="Treasure deck"><b>${G.treasure.length}</b></div></div>`;
     if (G.phase === 'over') acts = `<button class="btn" data-act="again">${t('again')}</button>`;
     else if (!me) acts = `<div class="think">${isAI(a) ? t('think', pn(a)) : t('waitFor', pn(a))}</div>`;
-    else if (G.phase === 'start') { acts = `<button class="btn" data-act="kick">${t('open')}</button>`; hint = t('startHint'); }
+    else if (G.phase === 'start') {
+      acts = `<button class="btn" data-act="kick">${t('open')}</button>`; hint = t('startHint');
+      // Rune Caster: peek at the next door, and maybe send it to the bottom
+      const pk = E.runePeek(G, v);
+      if (pk) { mid = mid.slice(0, -6) + `<div class="runebox"><span class="rl">🔮 ${t('runeNext')}</span><div class="rc">${cardMini(pk, { w: 'show' })}</div></div></div>`; if (E.canRune(G, v)) acts += `<button class="btn ghost" data-act="rune">🔮 ${t('runeB')}</button>`; else hint = t('runeUsed'); }
+    }
     else if (G.phase === 'afterDoor') { const hasM = G.players[v].hand.some(c => E.D(c).kind === 'monster'); acts = `<button class="btn red" data-act="trouble" ${hasM ? '' : 'disabled'}>${t('trouble')}</button><button class="btn" data-act="loot">${t('lootB')}</button>`; hint = t('afterHint'); }
     else if (G.phase === 'end') { acts = `<button class="btn green" data-act="end">${t('endT')}</button>`; hint = t('endHint'); }
     else if (G.phase === 'discard') { hint = t('discardHint'); }
@@ -1034,7 +1041,8 @@ function rulesHTML() {
 <p class="xhelp">🤝 <b>Trading:</b> outside fights, tap <b>Trade</b> on another hero to swap items. You can offer items from your hand or that you wear, and ask for items they wear.</p>
 <p class="xhelp">👻 <b>Spooky</b> monsters: some gear and the Ghost Hunter are extra strong against them.</p>`;
   else body = `<p>Take a class card to get a special power. You can only have one class at a time.</p>
-<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}</div>`;
+<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}${rx('v_berserker', '<b>Berserker</b> +3 always, but never asks for help')}${rx('v_shieldmaiden', '<b>Shieldmaiden</b> First catch each turn does nothing')}${rx('v_runecaster', '<b>Rune Caster</b> Peeks at the next door, can send it away')}</div>
+<p class="xhelp">❄️ <b>Frosty</b> monsters (Vikings set): fire gear like the Torch is extra strong against them.</p>`;
   return `<div class="ov rules"><div class="box"><h2>${t('rulesT2')}</h2>
 <div class="rtabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="rTab" data-v="${k}">${l}</button>`).join('')}</div>
 <div class="rbody">${body}</div>
@@ -1233,6 +1241,7 @@ document.addEventListener('click', ev => {
     case 'more': grabNames(); UI.more = !UI.more; render(); break;
     case 'rTab': UI.rTab = el.dataset.v; render(); { const o = $('#ovl .ov'); if (o) o.scrollTop = 0; } break;
     case 'noop': break;
+    case 'rune': run(E.runeSkip(G, v)); break;
     case 'netResume': netResume(); break;
     case 'netRejoin': netRejoin(); break;
     case 'tradeOpen': { const i = +el.dataset.i; if (!tradeOK(i)) break; UI.sheet = { type: 'trade', i, give: [], get: [] }; render(); break; }
