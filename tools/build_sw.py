@@ -15,12 +15,17 @@ SKIP = {'expansions/_template.js', 'sw.js'}
 import re
 listed = set(re.findall(r"'([a-z0-9-]+)'", open(os.path.join(ROOT, 'expansions', 'manifest.js')).read().split('comingSoon')[0]))
 files = ['./', 'index.html', 'manifest.webmanifest']
+# pictures of cards from expansions that aren't in the manifest yet stay out of the offline cache
+hidden_art = set()
+for n in os.listdir(os.path.join(ROOT, 'expansions')):
+    if n.endswith('.js') and n not in ('manifest.js', '_template.js') and n[:-3] not in listed:
+        hidden_art |= {f'art/cards/{i}.webp' for i in re.findall(r'id: *"([a-z0-9_]+)"', open(os.path.join(ROOT, 'expansions', n)).read())}
 for d in KEEP_DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):
         for n in sorted(names):
             rel = os.path.relpath(os.path.join(base, n), ROOT).replace(os.sep, '/')
             unlisted = rel.startswith('expansions/') and n != 'manifest.js' and n[:-3] not in listed
-            if os.path.splitext(n)[1] in KEEP_EXT and rel not in SKIP and not unlisted:
+            if os.path.splitext(n)[1] in KEEP_EXT and rel not in SKIP and not unlisted and rel not in hidden_art:
                 files.append(rel)
 files = sorted(set(files), key=lambda f: (f != './', f))
 
