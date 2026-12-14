@@ -36,7 +36,9 @@
     'c_skunk', 'c_frog', 'c_magnet', 'c_thief', 'c_oops', 'c_moths',
     // vikings (not released yet)
     'v_puffin', 'v_lemming', 'v_tomte', 'v_goat', 'v_seagull', 'v_reindeer', 'v_walrus', 'v_bear',
-    'v_icebat', 'v_owl', 'v_draugr', 'v_wolves', 'v_lindworm', 'v_ghostship', 'v_icetroll', 'v_yulecat'
+    'v_icebat', 'v_owl', 'v_draugr', 'v_wolves', 'v_lindworm', 'v_ghostship', 'v_icetroll', 'v_yulecat',
+    'v_polarbear', 'v_ravens', 'v_avalanche', 'v_trollmum', 'v_nixie', 'v_frostgiant', 'v_loki',
+    'v_serpent', 'v_draugrking', 'v_fenrir', 'v_icedragon', 'v_jotunn', 'v_hel', 'v_rooster'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
