@@ -54,7 +54,12 @@
     'f_gargoyle', 'f_dough', 'f_pig', 'f_bees', 'f_swan', 'f_wolf', 'f_skeletons',
     'f_drac', 'f_ghost', 'f_armour', 'f_mistral', 'f_loupgarou', 'f_chef', 'f_melusine',
     'f_cake', 'f_cyclists', 'f_tide', 'f_gevaudan', 'f_eiffel', 'f_tarasque', 'f_badfairy',
-    'f_gargantua'
+    'f_gargantua',
+    'f_ogre', 'f_beret', 'f_chefhat', 'f_plumehat', 'f_beehat', 'f_stripes', 'f_cape',
+    'f_onions', 'f_knightarmour', 'f_espadrilles', 'f_clogs', 'f_sevenleague', 'f_baguette', 'f_rapier',
+    'f_crepepan', 'f_umbrella', 'f_whisk', 'f_lance', 'f_cheeseshield', 'f_rollingpin', 'f_p_gnome',
+    'f_p_poodle', 'f_p_rooster', 'f_p_mouse', 'f_net', 'f_croissant', 'f_crepe', 'f_macarons',
+    'f_platter', 'f_eclair', 'f_flour'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
