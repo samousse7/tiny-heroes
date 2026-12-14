@@ -1073,14 +1073,37 @@ function netTitleBtns() {
 }
 function titleHTML() {
   const c = canContinue(), q = !c && S.played;
-  return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>
+  return `<div class="ov title"><div class="tbox"><img class="logo" src="art/ui/logo.webp" alt="${esc(t('title'))}"><span></span>${soonBar()}
 <div class="acts">${netTitleBtns()}${c ? `<button class="btn huge green" data-act="${c}">${t('cont')}</button>` : q ? `<div class="quick"><button class="btn huge" data-act="quick">${t('quickB')}</button><div class="qsum">${quickSummary()}</div></div>` : ''}<button class="btn ${c || q ? '' : 'huge'}" data-act="toSetup">${c || q ? '🆕 ' + t('setupT') : t('play')}</button><div class="tsub"><button class="btn ghost" data-act="rules">📜 ${t('rulesT')}</button><button class="btn ghost" data-act="album">📖 ${t('albB')}</button><button class="btn ghost" data-act="hall">🏆 ${t('hallB')}</button>${netOK() ? `<button class="btn ghost" data-act="net">📶 ${t('netB')}</button>` : ''}</div></div>${installTip() ? `<p class="itip">${t('itip')}</p>` : ''}</div></div>`;
 }
 // "Playing with 🏰 Core Set + 👾 Monster Mash · 192 cards · 60 monsters"
 // sets announced but not playable yet (see expansions/manifest.js)
 function soonRows() {
-  return (TinyHeroes.comingSoon || []).map(x => `<div class="xrow soon" aria-disabled="true"><span class="xchk">🔒</span><span class="e">${esc(x.icon || '🎁')}</span><span class="xt"><b>${esc(x.name)}</b><small>${esc(x.note || 'Coming soon')}</small></span><span class="xpill"><b>${esc(x.badge || 'Soon')}</b></span></div>`).join('');
+  return soonList().map(x => `<div class="xrow soon" aria-disabled="true"><span class="xchk">🔒</span><span class="e">${esc(x.icon || '🎁')}</span><span class="xt"><b>${esc(x.name)}</b><small>${esc(x.note || 'Coming soon')}</small>${relAt(x.id) ? `<small class="cd" data-at="${relAt(x.id)}">${cdText(relAt(x.id))}</small>` : ''}</span><span class="xpill"><b>${esc(x.badge || 'Soon')}</b></span></div>`).join('');
 }
+// ---------- Timed releases (expansions/manifest.js: TinyHeroes.releaseAt) ----------
+function relAt(id) { const r = id && (TinyHeroes.releaseAt || {})[id]; const t = r ? Date.parse(r) : NaN; return isNaN(t) ? 0 : t; }
+function notYet(id) { const t = relAt(id); return t > 0 && Date.now() < t; }
+function soonList() { return (TinyHeroes.comingSoon || []).filter(x => !(x.id && E.EXP[x.id])); }
+function cdText(at) {
+  let s = Math.max(0, Math.floor((at - Date.now()) / 1000)); if (!s) return 'Unlocking…';
+  const d = Math.floor(s / 86400); s %= 86400; const p = n => String(n).padStart(2, '0');
+  const hms = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+  return 'Arrives in ' + (d ? `${d} day${d > 1 ? 's' : ''} ` : '') + hms;
+}
+function soonBar() {
+  const x = soonList().find(x => relAt(x.id)); if (!x) return '';
+  return `<div class="soonbar"><span>${esc(x.icon || '🎁')}</span><b>${esc(x.name)}</b><small class="cd" data-at="${relAt(x.id)}">${cdText(relAt(x.id))}</small></div>`;
+}
+const relLoading = {};
+setInterval(() => {
+  document.querySelectorAll('.cd[data-at]').forEach(el => { el.textContent = cdText(+el.dataset.at); });
+  for (const id of Object.keys(TinyHeroes.releaseAt || {})) {
+    if (E.EXP[id] || relLoading[id] || notYet(id) || !(E.manifest || []).includes(id)) continue;
+    relLoading[id] = true;   // time's up: load the set now, no reload needed
+    loadScript(`expansions/${id}.js${VER}`).then(ok => { if (ok) render(); });
+  }
+}, 1000);
 function expSummary(ids) {
   const xs = ids.map(k => E.EXP[k]).filter(Boolean);
   const cards = xs.reduce((n, x) => n + x.door + x.treasure, 0), mons = xs.reduce((n, x) => n + x.monsters, 0);
@@ -1325,7 +1348,7 @@ function bootFail(err) {
 const bootTimer = setTimeout(() => bootFail('Timed out while loading'), 15000);
 (async () => {
   try {
-    for (const id of (E.manifest || ['core'])) if (!(await loadScript(`expansions/${id}.js${VER}`))) E.WARN.push(`Couldn't load expansions/${id}.js`);
+    for (const id of (E.manifest || ['core'])) if (!notYet(id) && !(await loadScript(`expansions/${id}.js${VER}`))) E.WARN.push(`Couldn't load expansions/${id}.js`);
     await loadScript(`art/art.js${VER}`);
     clearTimeout(bootTimer);
     render();
