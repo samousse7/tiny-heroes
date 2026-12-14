@@ -49,7 +49,7 @@
     'v_b_cousin', 'v_c_beard', 'v_c_sea', 'v_c_oar', 'v_c_helmet', 'v_c_fish',
     'v_c_norns', 'v_c_prank', 'v_c_storm', 'v_e_feast', 'v_e_lights', 'v_e_raid',
     'v_e_sauna', 'v_e_hoard', 'v_wander', 'v_berserker', 'v_shieldmaiden', 'v_runecaster',
-    // france (not released yet)
+    // france
     'f_pigeon', 'f_escargot', 'f_dahu', 'f_cheese', 'f_poodle', 'f_korrigans', 'f_geese',
     'f_gargoyle', 'f_dough', 'f_pig', 'f_bees', 'f_swan', 'f_wolf', 'f_skeletons',
     'f_drac', 'f_ghost', 'f_armour', 'f_mistral', 'f_loupgarou', 'f_chef', 'f_melusine',
@@ -59,7 +59,12 @@
     'f_onions', 'f_knightarmour', 'f_espadrilles', 'f_clogs', 'f_sevenleague', 'f_baguette', 'f_rapier',
     'f_crepepan', 'f_umbrella', 'f_whisk', 'f_lance', 'f_cheeseshield', 'f_rollingpin', 'f_p_gnome',
     'f_p_poodle', 'f_p_rooster', 'f_p_mouse', 'f_net', 'f_croissant', 'f_crepe', 'f_macarons',
-    'f_platter', 'f_eclair', 'f_flour'
+    'f_platter', 'f_eclair', 'f_flour',
+    'f_petanque', 'f_accordion', 'f_pickpocket', 'f_chest', 'f_tour', 'f_baked',
+    'f_climb', 'f_petanquewin', 'f_bonjour', 'f_b_garlic', 'f_b_beret', 'f_b_lunch',
+    'f_b_family', 'f_c_cheese', 'f_c_strike', 'f_c_rain', 'f_c_beret', 'f_c_baguette',
+    'f_c_louvre', 'f_c_roundabout', 'f_c_paperwork', 'f_e_bastille', 'f_e_lavender', 'f_e_market',
+    'f_e_bakery', 'f_e_vault', 'f_wander', 'f_musketeer', 'f_chefclass', 'f_mime'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
