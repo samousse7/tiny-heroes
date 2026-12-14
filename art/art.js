@@ -38,7 +38,12 @@
     'v_puffin', 'v_lemming', 'v_tomte', 'v_goat', 'v_seagull', 'v_reindeer', 'v_walrus', 'v_bear',
     'v_icebat', 'v_owl', 'v_draugr', 'v_wolves', 'v_lindworm', 'v_ghostship', 'v_icetroll', 'v_yulecat',
     'v_polarbear', 'v_ravens', 'v_avalanche', 'v_trollmum', 'v_nixie', 'v_frostgiant', 'v_loki',
-    'v_serpent', 'v_draugrking', 'v_fenrir', 'v_icedragon', 'v_jotunn', 'v_hel', 'v_rooster'
+    'v_serpent', 'v_draugrking', 'v_fenrir', 'v_icedragon', 'v_jotunn', 'v_hel', 'v_rooster',
+    'v_horned', 'v_furhat', 'v_braids', 'v_winged', 'v_cloak', 'v_chainmail',
+    'v_apron', 'v_dragonvest', 'v_snowboots', 'v_skis', 'v_bigboots', 'v_shield',
+    'v_axe', 'v_oar', 'v_hammer', 'v_torch', 'v_fireaxe', 'v_fishsword',
+    'v_harpoon', 'v_p_raven', 'v_p_goat', 'v_p_husky', 'v_p_cat', 'v_hook',
+    'v_soup', 'v_cocoa', 'v_rune', 'v_smorg', 'v_thunder', 'v_fog'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
