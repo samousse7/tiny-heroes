@@ -34,7 +34,7 @@
     'mom', 'hungry', 'armored', 'tiny', 'e_fountain', 'e_nap',
     'e_room', 'e_shop', 'e_picnic',
     'c_skunk', 'c_frog', 'c_magnet', 'c_thief', 'c_oops', 'c_moths',
-    // vikings (not released yet)
+    // vikings
     'v_puffin', 'v_lemming', 'v_tomte', 'v_goat', 'v_seagull', 'v_reindeer', 'v_walrus', 'v_bear',
     'v_icebat', 'v_owl', 'v_draugr', 'v_wolves', 'v_lindworm', 'v_ghostship', 'v_icetroll', 'v_yulecat',
     'v_polarbear', 'v_ravens', 'v_avalanche', 'v_trollmum', 'v_nixie', 'v_frostgiant', 'v_loki',
@@ -43,7 +43,12 @@
     'v_apron', 'v_dragonvest', 'v_snowboots', 'v_skis', 'v_bigboots', 'v_shield',
     'v_axe', 'v_oar', 'v_hammer', 'v_torch', 'v_fireaxe', 'v_fishsword',
     'v_harpoon', 'v_p_raven', 'v_p_goat', 'v_p_husky', 'v_p_cat', 'v_hook',
-    'v_soup', 'v_cocoa', 'v_rune', 'v_smorg', 'v_thunder', 'v_fog'
+    'v_soup', 'v_cocoa', 'v_rune', 'v_smorg', 'v_thunder', 'v_fog',
+    'v_bones', 'v_horn', 'v_fingers', 'v_chest', 'v_snowfort', 'v_bigfish',
+    'v_rowed', 'v_beard', 'v_saga', 'v_b_frost', 'v_b_wolves', 'v_b_seasick',
+    'v_b_cousin', 'v_c_beard', 'v_c_sea', 'v_c_oar', 'v_c_helmet', 'v_c_fish',
+    'v_c_norns', 'v_c_prank', 'v_c_storm', 'v_e_feast', 'v_e_lights', 'v_e_raid',
+    'v_e_sauna', 'v_e_hoard', 'v_wander', 'v_berserker', 'v_shieldmaiden', 'v_runecaster'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
