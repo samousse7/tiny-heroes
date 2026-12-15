@@ -70,7 +70,12 @@
     'e_scarab', 'e_camel', 'e_mummytot', 'e_templecat', 'e_ibis', 'e_cobra', 'e_jackals',
     'e_baboons', 'e_hippo', 'e_croc', 'e_scorpion', 'e_mummy', 'e_vultures', 'e_glyphs',
     'e_obelisk', 'e_beetle', 'e_quicksand', 'e_mummymum', 'e_djinn', 'e_catstatue', 'e_band',
-    'e_sandgiant', 'e_bennu', 'e_crocking', 'e_colossus', 'e_mummyking'
+    'e_sandgiant', 'e_bennu', 'e_crocking', 'e_colossus', 'e_mummyking',
+    'e_nemes', 'e_pith', 'e_catmask', 'e_lotus', 'e_wraps', 'e_collar',
+    'e_tunic', 'e_crocarmour', 'e_sandals', 'e_camelboots', 'e_wingsandals', 'e_khopesh',
+    'e_crook', 'e_flute', 'e_spear', 'e_sling', 'e_scarabshield', 'e_mirror',
+    'e_bow', 'e_p_kitten', 'e_p_monkey', 'e_p_scarab', 'e_p_falcon', 'e_rope',
+    'e_dates', 'e_honeycake', 'e_bread', 'e_banquet', 'e_elixir', 'e_sandcloud'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
