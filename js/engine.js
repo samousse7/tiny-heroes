@@ -15,7 +15,7 @@ const DOOR_KINDS = ['monster', 'booster', 'curse', 'class', 'wander', 'event'];
 const KINDS = [...DOOR_KINDS, 'equip', 'oneshot', 'levelup', 'chest', 'steal'];
 const EFF_IN = { level: e => ({ t: 'lvl', n: e.n || 1 }), cards: e => ({ t: 'cards', n: e.n || 1 }), item: e => ({ t: 'slot', s: e.slot }), bestItem: () => ({ t: 'best' }), class: () => ({ t: 'class' }), dazed: e => ({ t: 'hiccup', n: e.n || 3 }), stealItem: () => ({ t: 'steal' }), drainLevel: () => ({ t: 'drain' }), giveCards: e => ({ t: 'gift', n: e.n || 1 }) };
 const SLOTS_OK = ['head', 'armor', 'feet', 'hands'];
-const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus', 'shield', 'loner', 'rune', 'team', 'chef', 'mime'];
+const POWERS = ['winTies', 'discard', 'flee', 'treasure', 'bonus', 'shield', 'loner', 'rune', 'team', 'chef', 'mime', 'charm', 'wrap', 'riddle', 'command'];
 function effIn(e, where) {
   const f = e && EFF_IN[e.t];
   if (!f) throw new Error(`unknown effect "${e && e.t}" in ${where}`);
@@ -42,7 +42,10 @@ function cardIn(c, exp) {
       if (!CLASSES[d.cls]) CLASSES[d.cls] = d.n;
       break;
     case 'event':
-      d.fx = (c.effects || []).map(e => e.t === 'level' ? { t: 'lvl' } : e.t === 'treasure' ? { t: 'tr', n: e.n || 1 } : e.t === 'door' ? { t: 'door', n: e.n || 1 } : (() => { throw new Error(`unknown event effect "${e.t}" in ${where}`); })());
+      d.fx = (c.effects || []).map(e => e.t === 'level' ? { t: 'lvl' } : e.t === 'treasure' ? { t: 'tr', n: e.n || 1 } : e.t === 'door' ? { t: 'door', n: e.n || 1 }
+        : e.t === 'tomb' ? { t: 'tomb', n: e.n || 2, trap: (e.trap || [{ t: 'cards', n: 1 }]).map(x => effIn(x, where)) }
+        : e.t === 'sandstorm' ? { t: 'sand' }
+        : (() => { throw new Error(`unknown event effect "${e.t}" in ${where}`); })());
       break;
     case 'equip':
       if (!SLOT[c.slot]) throw new Error(`bad slot "${c.slot}" in ${where}`);
@@ -73,6 +76,12 @@ function addExpansion(exp) {
   EXP[exp.id] = meta;
 }
 let ART = {};
+DEF.mummypet = { id: 'mummypet', set: 'egypt', kind: 'equip', deck: 'treasure', e: '🧻', n: { en: 'Mummy Pet' }, art: null, gold: 0, slot: 'pet', bonus: 3, hands: 0, esc: 0, vs: null };
+function wrapPet(G, pi, m) {
+  const p = G.players[pi], pet = { u: 'mp' + G.seq + '_' + m.c.u, d: 'mummypet', from: m.c };
+  if (p.eq.pet) { p.hand.push(p.eq.pet); }
+  p.eq.pet = pet; m.keep = true; log(G, 'wrapPet', { p: pi, m: m.c.d });
+}
 function setArt(map) { Object.assign(ART, map || {}); }
 function artOf(d) { return d.art || ART[d.id] || null; }
 // ---------- Class powers ----------
@@ -93,6 +102,10 @@ function powerText(p, L) {
     case 'team': return `All for one! +${p.n || 3} in any fight where someone helps.`;
     case 'chef': return `Food cards give you +${p.n || 2} extra.`;
     case 'mime': return 'Invisible wall! Each turn, the first card someone plays to make your monster stronger is blocked.';
+    case 'charm': return 'Charmed ally! Once per turn, play a monster from your hand on YOUR side of the fight. Its level is added to yours.';
+    case 'wrap': return `Wrap it up! When you beat a monster of level ${p.max || 8} or less, it becomes your Mummy Pet (+3).`;
+    case 'riddle': return 'Riddle me this! Once per fight, roll the die: on 5 or 6 the monster runs away. You get its treasure, but no level.';
+    case 'command': return `Royal command! When you ask for help, nobody can say no, except in the fight that would win you the game. Your helper gets ${p.gift || 1} treasure${(p.gift || 1) > 1 ? 's' : ''} as a royal gift.`;
     case 'bonus': return p.tag ? (`+${p.n} against ${tagName(p.tag, L)} monsters.`) : p.alone ? (`+${p.n} when you fight without help.`) : (`+${p.n} in all your fights.`);
   }
   return '';
@@ -213,7 +226,7 @@ function newGame(o) {
 function give(G, p, c) { if (c) p.hand.push(c); }
 function drawDoor(G) { if (!G.door.length) { G.door = shuffle(G.dd); G.dd = []; } return G.door.pop() || null; }
 function drawTr(G) { if (!G.treasure.length) { G.treasure = shuffle(G.td); G.td = []; } return G.treasure.pop() || null; }
-function discard(G, c) { if (!c) return; (D(c).deck === 'door' ? G.dd : G.td).push(c); }
+function discard(G, c) { if (!c) return; if (c.from) { discard(G, c.from); return; } (D(c).deck === 'door' ? G.dd : G.td).push(c); }
 function log(G, k, a) { G.log.push({ k, a: a || {}, n: ++G.seq }); if (G.log.length > 80) G.log.shift(); }
 function take(p, u) { const i = p.hand.findIndex(c => c.u === u); return i < 0 ? null : p.hand.splice(i, 1)[0]; }
 function gear(p) { return [p.eq.head, p.eq.armor, p.eq.feet, p.eq.pet, ...p.eq.hands].filter(Boolean); }
@@ -304,6 +317,16 @@ function applyEvent(G, pi, c) {
     if (f.t === 'lvl') { if (p.level + 1 < G.target) { p.level++; log(G, 'evLvl', { p: pi }); } }
     else if (f.t === 'tr') { for (let k = 0; k < f.n; k++) give(G, p, drawTr(G)); log(G, 'evTr', { p: pi, n: f.n }); }
     else if (f.t === 'door') { for (let k = 0; k < f.n; k++) give(G, p, drawDoor(G)); log(G, 'evDoor', { p: pi, n: f.n }); }
+    else if (f.t === 'tomb') {   // Tomb Room: roll the die. 1-2 a trap, 3-6 treasure
+      const r = 1 + Math.floor(R() * 6); G.lastRoll = { r, n: G.seq + 1, good: r >= 3 };
+      if (r >= 3) { for (let k = 0; k < f.n; k++) give(G, p, drawTr(G)); log(G, 'tombGold', { p: pi, r, n: f.n }); }
+      else { log(G, 'tombTrap', { p: pi, r }); applyEffects(G, pi, f.trap, c); }
+    }
+    else if (f.t === 'sand') {   // Sandstorm: everyone passes one random card to the player on their left
+      const picks = G.players.map(q => q.hand.length ? q.hand.splice(Math.floor(R() * q.hand.length), 1)[0] : null);
+      picks.forEach((c2, i) => { if (c2) G.players[nextOf(G, i)].hand.push(c2); });
+      log(G, 'sandstorm', { p: pi, n: picks.filter(Boolean).length });
+    }
   }
 }
 function playEvent(G, pi, u) {
@@ -399,7 +422,7 @@ function pStr(G) {
   };
   return strength(A) + extra(A, true) + cb.pBonus + cb.wiz - hval(A) + (cb.helper != null ? strength(G.players[cb.helper]) + extra(G.players[cb.helper], false) : 0);
 }
-function chefExtra(p, d) { return d.food ? getP(p, 'chef').reduce((s, x) => s + (x.n || 2), 0) : 0; }
+function chefExtra(p, d) { return d.food ? getP(p, 'chef').reduce((s, x) => s + (x.n || 3), 0) : 0; }
 function mimeBlocks(G, pi, d) { const A = G.players[G.cur]; return pi !== G.cur && hasP(A, 'mime') && A.mimeT !== G.turn && (d.kind === 'oneshot' || d.dbl || d.mod > 0); }
 function winning(G) { const a = pStr(G), b = mStr(G); return hasP(G.players[G.cur], 'winTies') ? a >= b : a > b; }
 function wizCap(p) { return getP(p, 'discard').reduce((s, x) => Math.max(s, (x.n || 2) * (x.max || 3)), 0); }
@@ -413,6 +436,7 @@ function combatOptions(G, pi, c) {
     if (d.kind === 'booster') cb.ms.forEach((m, i) => out.push('m' + i));
     if (d.kind === 'wander' && G.players[pi].hand.some(x => D(x).kind === 'monster')) out.push('wander');
     if (cb.stage === 'act' && pi === G.cur) {
+      if (d.kind === 'monster' && canCharm(G, pi)) out.push('ally');
       if (d.fx === 'shoo') cb.ms.forEach((m, i) => out.push('s' + i));
       if (cb.wiz < wizCap(G.players[pi])) out.push('wiz');
     }
@@ -421,6 +445,8 @@ function combatOptions(G, pi, c) {
   if (cb.stage === 'fleeFail' && pi === G.cur && d.fx === 'reroll') out.push('reroll');
   return out;
 }
+function canCharm(G, pi) { const p = G.players[pi]; return hasP(p, 'charm') && p.charmT !== G.turn; }
+function charmValue(p, c) { const x = getP(p, 'charm')[0] || {}; return Math.min(D(c).lvl, x.max || 99); }
 function hasReaction(G, pi) { const cb = G.combat; const save = cb.stage, sr = cb.reactor; cb.stage = 'react'; cb.reactor = pi; const r = G.players[pi].hand.some(c => { const o = combatOptions(G, pi, c); return o.some(x => x !== 'wiz'); }); cb.stage = save; cb.reactor = sr; return r; }
 function afterPlay(G, pi) { const cb = G.combat; if (cb && cb.stage === 'react') cb.stage = 'act'; }
 function playCombat(G, pi, u, opt, extra) {
@@ -436,6 +462,7 @@ function playCombat(G, pi, u, opt, extra) {
     if (d.kind === 'booster') { m.mod += n; if (!d.dbl) m.tr += d.trMod; } else m.mod += n;
     log(G, 'boostM', { p: pi, c: c.d, m: m.c.d, n });
   }
+  else if (opt === 'ally') { const n = charmValue(p, c); take(p, u); cb.pBonus += n; cb.played.push(c); p.charmT = G.turn; log(G, 'charm', { p: pi, m: c.d, n }); }
   else if (opt === 'wander') {
     const mc = p.hand.find(x => x.u === extra && D(x).kind === 'monster') || p.hand.find(x => D(x).kind === 'monster');
     take(p, u); take(p, mc.u); cb.played.push(c); cb.ms.push({ c: mc, mod: 0, tr: 0 }); log(G, 'wander', { p: pi, m: mc.d });
@@ -453,11 +480,21 @@ function playCombat(G, pi, u, opt, extra) {
   afterPlay(G, pi);
   return { ok: 1 };
 }
-function canAskHelp(G) { const cb = G.combat; return cb && cb.stage === 'act' && !cb.asked && cb.helper == null && !cb.ms.some(m => D(m.c).sp.noHelp) && !hasP(G.players[G.cur], 'loner'); }
-function askHelp(G, target) { if (!canAskHelp(G)) return { err: 'notNow' }; const t = target != null && target !== G.cur ? target : nextOf(G, G.cur); G.combat.stage = 'help'; G.combat.helpAsk = t; G.combat.asked = true; log(G, 'askHelp', { p: G.cur, q: t }); return { ok: 1 }; }
+function canAskHelp(G) { const cb = G.combat, A = G.players[G.cur]; return cb && cb.stage === 'act' && !cb.asked && cb.helper == null && (getP(A, 'command').some(x => x.bypass) || !cb.ms.some(m => D(m.c).sp.noHelp)) && !hasP(A, 'loner') && G.players.length > 1; }
+function askHelp(G, target) { if (!canAskHelp(G)) return { err: 'notNow' }; const t = target != null && target !== G.cur ? target : nextOf(G, G.cur); if (hasP(G.players[G.cur], 'command') && !winsGame(G)) { G.combat.helper = t; G.combat.asked = true; G.combat.commanded = true; log(G, 'command', { p: G.cur, q: t }); return { ok: 1 }; } G.combat.stage = 'help'; G.combat.helpAsk = t; G.combat.asked = true; log(G, 'askHelp', { p: G.cur, q: t }); return { ok: 1 }; }
 function answerHelp(G, yes) {
   const cb = G.combat; if (!cb || cb.stage !== 'help') return { err: 'notNow' };
   const t = cb.helpAsk; cb.stage = 'act'; if (yes) cb.helper = t; log(G, yes ? 'helps' : 'noHelp', { p: t }); return { ok: 1 };
+}
+function winsGame(G) { const A = G.players[G.cur]; return A.level + G.combat.ms.reduce((s, m) => s + (D(m.c).lvl >= 10 ? 2 : 1), 0) >= G.target; }
+function canRiddle(G) { const cb = G.combat; return !!cb && cb.stage === 'act' && !cb.riddled && hasP(G.players[G.cur], 'riddle'); }
+function riddle(G, forced) {
+  if (!canRiddle(G)) return { err: 'notNow' };
+  const cb = G.combat, A = G.players[G.cur], r = forced || 1 + Math.floor(R() * 6); cb.riddled = true; cb.riddleRoll = r;
+  if (r < 5) { log(G, 'riddleFail', { p: G.cur, r }); return { ok: 1 }; }
+  let tr = 0; for (const m of cb.ms) tr += Math.max(0, D(m.c).tr + m.tr);
+  for (let k = 0; k < tr; k++) give(G, A, drawTr(G));
+  log(G, 'riddleWin', { p: G.cur, r, t: tr }); cb.result = 'riddle'; endCombat(G); return { ok: 1 };
 }
 function fight(G) {
   const cb = G.combat; if (!cb || cb.stage !== 'act') return { err: 'notNow' };
@@ -482,7 +519,10 @@ function resolve(G) {
     const from = A.level; A.level = Math.min(G.target, A.level + lv);
     for (let k = 0; k < tr; k++) give(G, A, drawTr(G));
     log(G, 'win', { p: G.cur, n: lv, t: tr, from, to: A.level });
-    if (cb.helper != null) { give(G, G.players[cb.helper], drawTr(G)); log(G, 'helperGets', { p: cb.helper }); }
+    if (cb.helper != null) { const gift = cb.commanded ? (getP(A, 'command')[0].gift || 1) : 1; for (let k = 0; k < gift; k++) give(G, G.players[cb.helper], drawTr(G)); log(G, 'helperGets', { p: cb.helper, n: gift }); }
+    const wr = getP(A, 'wrap')[0];
+    if (wr) { const pick = cb.ms.filter(m => D(m.c).lvl <= (wr.max || 8)).sort((a, b) => D(b.c).lvl - D(a.c).lvl)[0];
+      if (pick && (!A.eq.pet || D(A.eq.pet).bonus < 3)) wrapPet(G, G.cur, pick); }
     cb.result = 'win';
     endCombat(G);
   } else {
@@ -517,7 +557,7 @@ function acceptBad(G) {
 function nextFlee(G) { const cb = G.combat; cb.fi++; cb.roll = null; if (cb.fi >= cb.ms.length) endCombat(G); else cb.stage = 'flee'; }
 function endCombat(G) {
   const cb = G.combat, A = G.players[G.cur];
-  for (const m of cb.ms) discard(G, m.c);
+  for (const m of cb.ms) if (!m.keep) discard(G, m.c);
   for (const c of cb.played) discard(G, c);
   A.hiccup = 0;
   G.lastCombat = { result: cb.result || 'gone', final: cb.final, ms: cb.ms.map(m => m.c.d), n: G.seq };
@@ -566,9 +606,11 @@ function aiStep(G) {
       if (!cb.aiDec[pi]) { pass(G); return true; }
       const opts = [];
       for (const c of p.hand) { const d = D(c); const os = combatOptions(G, pi, c);
-        if (os.includes('m0') && !mimeBlocks(G, pi, d)) opts.push({ c, opt: 'm0', n: d.dbl ? D(cb.ms[0].c).lvl : d.kind === 'booster' ? d.mod : d.bonus });
+        if (os.includes('m0')) opts.push({ c, opt: 'm0', n: d.dbl ? D(cb.ms[0].c).lvl : d.kind === 'booster' ? d.mod : d.bonus });
         if (os.includes('wander')) { const mons = p.hand.filter(x => D(x).kind === 'monster').sort((a, b) => D(b).lvl - D(a).lvl); opts.push({ c, opt: 'wander', n: D(mons[0]).lvl, ex: mons[0].u }); } }
       const good = opts.filter(x => x.n > 0).sort((a, b) => a.n - b.n);
+      // Mime's invisible wall: burn the weakest card first, but only if there's another one to follow
+      if (good.length && mimeBlocks(G, pi, D(good[0].c))) { if (good.length >= 2) { playCombat(G, pi, good[0].c.u, good[0].opt, good[0].ex); return true; } pass(G); return true; }
       const gap = pStr(G) - mStr(G) + (hasP(A, 'winTies') ? 1 : 0);
       const pick = good.find(x => x.n >= gap) || (good.reduce((s, x) => s + x.n, 0) >= gap ? good[good.length - 1] : null);
       if (!pick) { pass(G); return true; }
@@ -576,7 +618,13 @@ function aiStep(G) {
     }
     if (cb.stage === 'act') {
       if (winning(G)) { fight(G); return true; }
+      if (pi === G.cur && canRiddle(G)) { riddle(G); return true; }
       const gap = mStr(G) - pStr(G) + (hasP(p, 'winTies') ? 0 : 1);
+      if (pi === G.cur && canCharm(G, pi)) {
+        const mons = p.hand.filter(c => D(c).kind === 'monster').sort((a, b) => charmValue(p, a) - charmValue(p, b));
+        const one = mons.find(c => charmValue(p, c) >= gap) || (mons.length && gap > 0 ? mons[mons.length - 1] : null);
+        if (one) { playCombat(G, pi, one.u, 'ally'); return true; }
+      }
       const pots = p.hand.filter(c => D(c).kind === 'oneshot' && D(c).bonus).sort((a, b) => D(a).bonus - D(b).bonus);
       const total = pots.reduce((s, c) => s + D(c).bonus, 0) + Math.min(wizCap(p) - cb.wiz, wizStep(p) * Math.max(0, p.hand.length - pots.length));
       if (total >= gap && gap > 0) {
@@ -674,6 +722,6 @@ function aiTradeOk(G) {
 // (discard, sell, equip, play a card), the turn passes on.
 function settleDiscard(G) { if (G && G.phase === 'discard' && G.players[G.cur].hand.length <= 5) nextPlayer(G); }
 function settled(fn) { return function (G) { const r = fn.apply(null, arguments); settleDiscard(G); return r; }; }
-const API = { runePeek, canRune, runeSkip, tradeGive, tradeGet, canTrade, offerTrade, answerTrade, cancelTrade, nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
+const API = { canRiddle: c => canRiddle(c), riddle: settled(riddle), canCharm, charmValue, runePeek, canRune, runeSkip, tradeGive, tradeGet, canTrade, offerTrade, answerTrade, cancelTrade, nextOf, others, addExpansion, setArt, artOf, EXP, TAGS, CLASSES, WARN, tagName, hval, playEvent: settled(playEvent), playSteal: settled(playSteal), nm, DEF, DOOR_LIST, TR_LIST, SLOT, cardInfo, effText, newGame, actor, strength, escBonus, clsOf, gear, equip: settled(equip), unequip, canEquip, playLevelUp: settled(playLevelUp), playChest: settled(playChest), sell: settled(sell), sellValue, curseOpp, discardCard, kickDoor, lookForTrouble, loot, endTurn, combatOptions, playCombat, canAskHelp, askHelp, answerHelp, fight, pass, rollFlee, acceptBad, fleeNeed, pStr, mStr, mLevel, winning, hasReaction, aiStep, setRandom, D };
 if (typeof module !== 'undefined') module.exports = API;
 if (typeof window !== 'undefined') window.TinyHeroes = API;

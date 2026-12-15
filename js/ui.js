@@ -107,13 +107,21 @@ const LOG = {
     offer: a => `${pn(a.p)} offers ${pn(a.q)} a trade.`, tradeNo: a => `${pn(a.p)} says no thanks to ${pn(a.q)}'s trade.`, tradeOff: a => `${pn(a.p)} cancels the trade offer.`, tradeGone: a => `The trade can't happen any more.`,
     traded: a => `${pn(a.p)} and ${pn(a.q)} trade: ${a.give.map(cn).join(', ') || 'nothing'} for ${a.get.map(cn).join(', ') || 'nothing'}.`,
     mime: a => `${pn(a.p)}'s invisible wall blocks ${cn(a.c)}! 🤡`,
+    charm: a => `🐍 ${pn(a.p)} charms ${cn(a.m)}! It fights on their side (+${a.n}).`,
+    wrapPet: a => `🧻 ${pn(a.p)} wraps up ${cn(a.m)} and keeps it as a Mummy Pet (+3)!`,
+    riddleWin: a => `🦁 ${pn(a.p)} rolls ${a.r}: the monster can't answer the riddle and runs away! +${a.t} treasure${a.t === 1 ? '' : 's'}.`,
+    riddleFail: a => `🦁 ${pn(a.p)} rolls ${a.r}: the monster knows the answer. Fight on!`,
+    command: a => `👑 ${pn(a.p)} commands ${pn(a.q)} to help. Nobody says no to a Pharaoh!`,
+    tombGold: a => `🏺 ${pn(a.p)} rolls ${a.r}: the tomb is full of treasure! +${a.n} treasures.`,
+    tombTrap: a => `🏺 ${pn(a.p)} rolls ${a.r}: it's a trap!`,
+    sandstorm: a => `🌪️ Sandstorm! Everyone passes a card to the left.`,
     shield: a => `${pn(a.p)}'s shield blocks ${cn(a.m)}'s bad stuff! 🛡️`, rune: a => `${pn(a.p)} sends the next door to the bottom of the deck. 🔮`,
     stealCard: a => `${pn(a.p)} steals a card from ${pn(a.q)}!`, stealItem: a => `${pn(a.p)} swipes ${cn(a.c)} from ${pn(a.q)}!`, stealNone: a => `${pn(a.p)} finds nothing to steal.`,
     drain: a => `${pn(a.q)} steals a level from ${pn(a.p)}!`, gift: a => `${pn(a.p)} gives ${a.n} card${a.n > 1 ? 's' : ''} to ${pn(a.q)}.`,
     boostP: a => `${pn(a.p)} plays ${cn(a.c)}: +${a.n} for ${pn(a.q)}!`, boostM: a => `${pn(a.p)} plays ${cn(a.c)} on ${cn(a.m)}: ${a.n > 0 ? '+' : '−'}${Math.abs(a.n)}!`,
     wander: a => `${pn(a.p)} adds ${cn(a.m)} to the fight!`, shoo: a => `${pn(a.p)} puts ${cn(a.m)} to sleep. It wanders off.`, wiz: a => `${pn(a.p)} casts a spell: +${a.n || 2}!`,
     invis: a => `${pn(a.p)} turns invisible and escapes!`, reroll: a => `${pn(a.p)} rolls again!`, askHelp: a => a.q != null ? `${pn(a.p)} asks ${pn(a.q)} for help!` : `${pn(a.p)} calls for help!`, helps: a => `${pn(a.p)} comes to help!`, noHelp: a => `${pn(a.p)} won't help.`,
-    win: a => `${pn(a.p)} wins the fight! +${a.n} level${a.n > 1 ? 's' : ''}, +${a.t} treasure${a.t > 1 ? 's' : ''}.`, helperGets: a => `${pn(a.p)} gets 1 treasure for helping.`,
+    win: a => `${pn(a.p)} wins the fight! +${a.n} level${a.n > 1 ? 's' : ''}, +${a.t} treasure${a.t > 1 ? 's' : ''}.`, helperGets: a => (a.n || 1) > 1 ? `${pn(a.p)} gets ${a.n} treasures as a royal gift.` : `${pn(a.p)} gets 1 treasure for helping.`,
     lose: a => `${pn(a.p)} isn't strong enough… Run!`, escaped: a => `${pn(a.p)} rolls ${a.r} and escapes ${cn(a.m)}!`, caught: a => `${pn(a.p)} rolls ${a.r}… ${cn(a.m)} catches them!`,
     gameWin: a => `${pn(a.p)} reaches the last level and WINS!`
   }
@@ -306,7 +314,7 @@ ${d.t ? `<div class="ltr">${Array.from({ length: tr }, (_, k) => `<span class="t
 <div class="dtap">${esc(t('tapCont'))}</div></div></div>`;
 }
 function closeLvl() { clearTimeout(UI.lvlT); if (!UI.lvl) return; UI.lvl = null; render(); scheduleAI(); }
-const LOGSFX = { mime: 'whoosh', shield: 'equip', rune: 'whoosh', traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
+const LOGSFX = { charm: 'power', wrapPet: 'equip', riddleWin: 'coins', riddleFail: 'click', command: 'power', tombGold: 'coins', tombTrap: 'curse', sandstorm: 'whoosh', mime: 'whoosh', shield: 'equip', rune: 'whoosh', traded: 'coins', tradeNo: 'click', offer: 'click', cursed: 'curse', equips: 'equip', becomes: 'power', chest: 'coins', evTr: 'coins', helperGets: 'coins', stealCard: 'whoosh', stealItem: 'whoosh', boostP: 'power', wiz: 'power', boostM: 'growl', wander: 'growl', shoo: 'whoosh', invis: 'whoosh', sold: 'coins', helps: 'power' };
 // When a computer player plays a card, show it briefly in the middle of the board.
 const SHOWCARD = ['equips', 'becomes', 'levelUp', 'cursed', 'boostP', 'boostM', 'event', 'trouble'];
 function cardPop(e) {
@@ -547,6 +555,7 @@ function cardActions(v, c, where, owner) {
       const cb = G.combat;
       if (o === 'me') A.push({ l: v === G.cur ? t('forMe', d.bonus) : t('forP', pn(G.cur), d.bonus), f: () => E.playCombat(G, v, c.u, 'me') });
       else if (o[0] === 'm') { const m = cb.ms[+o.slice(1)]; A.push({ l: t('onM', cn(m.c.d), d.kind === 'booster' ? d.mod : d.bonus), f: () => E.playCombat(G, v, c.u, o), red: 1 }); }
+      else if (o === 'ally') A.push({ l: `🐍 Charm it to fight with you (+${E.charmValue(G.players[v], c)})`, f: () => E.playCombat(G, v, c.u, 'ally') });
       else if (o === 'wander') A.push({ l: t('wanderB'), f: () => { UI.sheet = { type: 'pick', u: c.u, v }; return { keep: 1 }; }, red: 1 });
       else if (o[0] === 's') { const m = cb.ms[+o.slice(1)]; A.push({ l: t('shooB', cn(m.c.d)), f: () => E.playCombat(G, v, c.u, o) }); }
       else if (o === 'wiz') A.push({ l: t('wizB'), f: () => E.playCombat(G, v, c.u, 'wiz') });
@@ -646,7 +655,7 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     const stageFight = cb.stage === 'act' || cb.stage === 'react' || cb.stage === 'help';
     if (stageFight) mid += `<div class="verdict ${w ? 'w' : 'l'}">${a === G.cur && me ? (w ? t('youWin') : t('youLose')) : (w ? t('heWins', A.name) : t('heLoses', A.name))}</div>`;
     if (!me) acts = `<div class="think">${isAI(a) ? t('think', pn(a)) : t('waitFor', pn(a))}</div>`;
-    else if (cb.stage === 'act') { acts = `<button class="btn red" data-act="fight">${t('fightB')}</button>${E.canAskHelp(G) ? `<button class="btn ghost" data-act="ask">${t('helpB')}</button>` : ''}`; hint = t('actHint'); }
+    else if (cb.stage === 'act') { const ph = E.CLASSES && G.players[G.cur].cls && E.DEF[G.players[G.cur].cls.d].cls === 'pharaoh'; acts = `<button class="btn red" data-act="fight">${t('fightB')}</button>${E.canRiddle(G) ? `<button class="btn" data-act="riddle">🦁 Ask a riddle</button>` : ''}${E.canAskHelp(G) ? `<button class="btn ghost" data-act="ask">${ph ? '👑 Command help' : t('helpB')}</button>` : ''}`; hint = E.canRiddle(G) ? 'Roll 5 or 6 and the monster runs away (treasure, no level).' : t('actHint'); }
     else if (cb.stage === 'react') { acts = `<button class="btn green" data-act="pass">${t('passB')}</button>`; hint = t('reactQ', A.name); }
     else if (cb.stage === 'help') { acts = `<button class="btn green" data-act="helpY">${t('yes')}</button><button class="btn ghost" data-act="helpN">${t('no')}</button>`; hint = t('helpQ', A.name); }
     else if (cb.stage === 'flee') { const k = E.fleeNeed(G), m = cn(cb.ms[cb.fi].c.d); mid += `<div class="fleebox">${dieFace(6, 'idle')}${needRow(k, 0)}</div>`; acts = `<button class="btn" data-act="roll">${t('rollB')}</button>`; hint = k > 6 ? t('fleeNo', m) : t('fleeQ', m, k); }
@@ -1042,7 +1051,7 @@ function rulesHTML() {
 <p class="xhelp">🤝 <b>Trading:</b> outside fights, tap <b>Trade</b> on another hero to swap items. You can offer items from your hand or that you wear, and ask for items they wear.</p>
 <p class="xhelp">👻 <b>Spooky</b> monsters: some gear and the Ghost Hunter are extra strong against them.</p>`;
   else body = `<p>Take a class card to get a special power. You can only have one class at a time.</p>
-<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}${rx('v_berserker', '<b>Berserker</b> +3 always, but never asks for help')}${rx('v_shieldmaiden', '<b>Shieldmaiden</b> First catch each turn does nothing')}${rx('v_runecaster', '<b>Rune Caster</b> Peeks at the next door, can send it away')}${rx('f_musketeer', '<b>Musketeer</b> +3 when someone helps')}${rx('f_chefclass', '<b>Chef</b> Food cards give +2 extra')}${rx('f_mime', '<b>Mime</b> Blocks the first card that makes your monster stronger')}</div>${E.EXP.vikings ? '\n<p class="xhelp">❄️ <b>Frosty</b> monsters (Vikings set): fire gear like the Torch is extra strong against them.</p>' : ''}`;
+<div class="rgrid">${rx('knight', '<b>Knight</b> Wins ties')}${rx('wizard', '<b>Wizard</b> In a fight, discard up to 3 cards for +2 each')}${rx('rogue', '<b>Nimble Rogue</b> Runs away on 3 or more')}${rx('bard', '<b>Bard</b> 1 extra treasure when winning')}${rx('hunter', '<b>Ghost Hunter</b> +3 against Spooky monsters')}${rx('barbarian', '<b>Barbarian</b> +2 when fighting without help')}${rx('v_berserker', '<b>Berserker</b> +3 always, but never asks for help')}${rx('v_shieldmaiden', '<b>Shieldmaiden</b> First catch each turn does nothing')}${rx('v_runecaster', '<b>Rune Caster</b> Peeks at the next door, can send it away')}${rx('f_musketeer', '<b>Musketeer</b> +4 when someone helps')}${rx('f_chefclass', '<b>Chef</b> Food cards give +3 extra')}${rx('f_mime', '<b>Mime</b> Blocks the first card that makes your monster stronger')}${rx('e_charmer', '<b>Snake Charmer</b> Plays a monster from hand on their side')}${rx('e_mummymaker', '<b>Mummy Maker</b> Keeps beaten monsters as a +3 Mummy Pet')}${rx('e_sphinxclass', '<b>Sphinx Scholar</b> Riddle: roll 5–6 and the monster runs off')}${rx('e_pharaoh', '<b>Pharaoh</b> Commands help. Nobody can say no')}</div>${E.EXP.vikings ? '\n<p class="xhelp">❄️ <b>Frosty</b> monsters (Vikings set): fire gear like the Torch is extra strong against them.</p>' : ''}`;
   return `<div class="ov rules"><div class="box"><h2>${t('rulesT2')}</h2>
 <div class="rtabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="rTab" data-v="${k}">${l}</button>`).join('')}</div>
 <div class="rbody">${body}</div>
@@ -1322,6 +1331,7 @@ document.addEventListener('click', ev => {
     case 'tgt': { const sh = UI.sheet; if (sh && sh.type === 'target') run(doTarget(sh.kind, sh.v, sh.u, +el.dataset.i)); break; }
     case 'pmat': UI.sheet = { type: 'mat', i: +el.dataset.i }; render(); break;
     case 'pass': run(E.pass(G)); break;
+    case 'riddle': run(E.riddle(G)); break;
     case 'helpY': run(E.answerHelp(G, true)); break;
     case 'helpN': run(E.answerHelp(G, false)); break;
     case 'roll': run(E.rollFlee(G)); break;

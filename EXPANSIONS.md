@@ -63,8 +63,18 @@ Monsters of level 10 or more give 2 levels instead of 1.
 - `{ t: 'shield' }` the first time each turn a monster catches you, its bad stuff is blocked
 - `{ t: 'loner' }` can never ask for help (combine with a bonus)
 - `{ t: 'rune' }` peek at the next door before opening it, and once per turn send it to the bottom of the deck
+- `{ t: 'team', n: 4 }` +4 in any fight where someone helps (as the hero or the helper)
+- `{ t: 'chef', n: 3 }` food cards (oneshots with `food: true`) give +3 extra
+- `{ t: 'mime' }` each turn, the first card another player plays to make your monster stronger is blocked
+- `{ t: 'charm', max: 99 }` once per turn, play a monster from your hand on your side; its level (up to `max`) is added to yours
+- `{ t: 'wrap', max: 8 }` after a win, a beaten monster of level `max` or less becomes a +3 Mummy Pet (if your pet slot is empty or weaker)
+- `{ t: 'riddle' }` once per fight, roll: on 5 or 6 the monsters run away, you get their treasure but no level
+- `{ t: 'command', gift: 2 }` help can't be refused (except in the fight that would win the game); the helper gets `gift` treasures
 
 **event** (a lucky break): `effects` from `{ t: 'level' }`, `{ t: 'treasure', n: 2 }`, `{ t: 'door', n: 1 }`.
+Two special events:
+- `{ t: 'tomb', n: 3, trap: [{ t: 'bestItem' }] }` a Tomb Room: roll the die, 3-6 draws `n` treasures, 1-2 applies the `trap` (same effects as a curse)
+- `{ t: 'sandstorm' }` everyone passes one random card to the player on their left
 
 **wander**: adds a monster from your hand to any fight. No other fields.
 
@@ -72,7 +82,7 @@ Monsters of level 10 or more give 2 levels instead of 1.
 
 **equip**: `slot` (`head`, `armor`, `feet`, `hand`, `pet`), `bonus`, `gold` (selling value), and optional `hands: 2` (two-handed), `runBonus: 2` (helps run away), `vs: { frosty: 3 }` (+3 more against that tag).
 
-**oneshot** (potion): `bonus` (+N to either side in any fight) or `effect` (`'escape'`, `'reroll'` or `'sleep'`), and `gold`.
+**oneshot** (potion): `bonus` (+N to either side in any fight; add `food: true` for the Chef) or `effect` (`'escape'`, `'reroll'` or `'sleep'`), and `gold`.
 
 **levelup**: go up 1 level. No other fields.
 
