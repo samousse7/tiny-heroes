@@ -75,7 +75,11 @@
     'e_tunic', 'e_crocarmour', 'e_sandals', 'e_camelboots', 'e_wingsandals', 'e_khopesh',
     'e_crook', 'e_flute', 'e_spear', 'e_sling', 'e_scarabshield', 'e_mirror',
     'e_bow', 'e_p_kitten', 'e_p_monkey', 'e_p_scarab', 'e_p_falcon', 'e_rope',
-    'e_dates', 'e_honeycake', 'e_bread', 'e_banquet', 'e_elixir', 'e_sandcloud'
+    'e_dates', 'e_honeycake', 'e_bread', 'e_banquet', 'e_elixir', 'e_sandcloud',
+    'e_gamepiece', 'e_perfume', 'e_monkeyhands', 'e_chest', 'e_minipyramid', 'e_hieroglyphs',
+    'e_camelrace', 'e_nile', 'e_riddlewin', 'e_b_sand', 'e_b_wrapped', 'e_b_nap',
+    'e_b_twin', 'e_c_sand', 'e_c_sunburn', 'e_c_curse', 'e_c_lost', 'e_c_spit',
+    'e_oasis', 'e_wander', 'e_charmer', 'e_mummymaker', 'e_sphinxclass', 'e_pharaoh'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
