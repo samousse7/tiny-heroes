@@ -66,6 +66,7 @@
     'f_c_louvre', 'f_c_roundabout', 'f_c_paperwork', 'f_e_bastille', 'f_e_lavender', 'f_e_market',
     'f_e_bakery', 'f_e_vault', 'f_wander', 'f_musketeer', 'f_chefclass', 'f_mime',
     // egypt (not released yet)
+    'e_sphinx', 'e_ghostboat', 'e_golem', 'e_serpent',
     'e_scarab', 'e_camel', 'e_mummytot', 'e_templecat', 'e_ibis', 'e_cobra', 'e_jackals',
     'e_baboons', 'e_hippo', 'e_croc', 'e_scorpion', 'e_mummy', 'e_vultures', 'e_glyphs',
     'e_obelisk', 'e_beetle', 'e_quicksand', 'e_mummymum', 'e_djinn', 'e_catstatue', 'e_band',
