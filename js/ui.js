@@ -1106,19 +1106,27 @@ function cdText(at) {
 function newsIds() { const seen = store.get('thbl.seenNew') || []; return Object.keys(TinyHeroes.releaseAt || {}).filter(id => E.EXP[id] && relAt(id) && Date.now() >= relAt(id) && !seen.includes(id)); }
 function newsDone(ids) { store.set('thbl.seenNew', [...new Set([...(store.get('thbl.seenNew') || []), ...ids])]); }
 function newsHTML(ids) {
-  const one = id => {
-    const x = E.EXP[id], defs = Object.values(E.DEF).filter(d => d.set === id);
-    const mons = defs.filter(d => d.kind === 'monster').sort((a, b) => a.lvl - b.lvl), n = mons.length;
-    const pick = [...new Set([0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1])].map(i => mons[i]).filter(Boolean);
-    const cls = []; for (const d of defs) if (d.kind === 'class' && !cls.some(c => c.cls === d.cls)) cls.push(d);
-    return `<div class="newset"><div class="newname"><span>${x.icon}</span>${esc(x.name[L] || x.name.en)}</div>
-<p>${esc(x.description[L] || x.description.en)}</p>
-<div class="newmons">${pick.map(d => `<div>${cardMini({ u: 'nw_' + d.id, d: d.id }, { w: 'show' })}</div>`).join('')}</div>
-${cls.length ? `<h3>New heroes</h3><div class="rgrid newcls c${Math.min(cls.length, 4)}">${cls.map(d => rx(d.id, `<b>${esc(d.n[L] || d.n.en)}</b>${esc(E.powerText(d.powers[0] || {}, L))}`)).join('')}</div>` : ''}
-<small>${x.monsters} new monsters · ${x.door + x.treasure} cards</small></div>`;
-  };
-  return `<div class="ov"><div class="box news"><div class="newtag">🎉 New expansion${ids.length > 1 ? 's' : ''}!</div>${ids.map(one).join('')}
-<div class="acts"><button class="btn green" data-act="newsTry">🎮 Play with ${ids.length > 1 ? 'them' : 'it'} now!</button><button class="btn ghost" data-act="newsOk">Later</button></div></div></div>`;
+  const id = ids.sort((a, b) => relAt(a) - relAt(b))[0], x = E.EXP[id], A = (TinyHeroes.announce || {})[id] || {};
+  const defs = Object.values(E.DEF).filter(d => d.set === id), mons = defs.filter(d => d.kind === 'monster').sort((a, b) => a.lvl - b.lvl);
+  const boss = mons[mons.length - 1], fallback = boss ? E.artOf(boss) : '', art = A.art || fallback;
+  const name = esc(x.name[L] || x.name.en), col = A.color || '#4b2a6e';
+  const bg = `background-image:url('${art}'),url('${fallback}')`;
+  if (!UI.newsPage) {
+    const cf = (A.confetti || ['✨']), bits = Array.from({ length: 18 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k * 0.37) % 4}s;animation-duration:${5 + (k % 5)}s;font-size:${18 + (k * 7) % 16}px">${cf[k % cf.length]}</i>`).join('');
+    return `<div class="ov newsfs" style="--nc:${col}"><div class="nbg" style="${bg}"></div><div class="nconf">${bits}</div>
+<div class="ntop"><div class="nribbon">🎉 New expansion! 🎉</div><h1 class="ntitle"><span>${x.icon}</span>${name}</h1><p class="ntag">${esc(x.description[L] || x.description.en)}</p></div>
+<div class="nart"><img src="${art}" alt="${name}" onerror="this.onerror=null;this.src='${fallback}'"></div>
+<div class="nbot"><button class="btn huge green" data-act="newsNext">See what's new →</button><button class="nlater" data-act="newsOk">Later</button><div class="ndots"><b></b><i></i></div></div></div>`;
+  }
+  const pick = [...new Set([0, 1, Math.floor(mons.length / 2), mons.length - 2, mons.length - 1])].map(k => mons[k]).filter(Boolean);
+  const heroes = Object.entries(A.heroes || {}).filter(([cid]) => E.DEF[cid]);
+  return `<div class="ov newsfs n2" style="--nc:${col}"><div class="nbg soft" style="${bg}"></div>
+<div class="nfeat"><div class="nhead"><span>${x.icon}</span>${name}<small>What's new</small></div>
+<div class="nrow"><div class="nic">🐉</div><div><b>${x.monsters} new monsters</b><p>From the ${esc(mons[0].n[L] || mons[0].n.en)} to the mighty ${esc(boss.n[L] || boss.n.en)}!</p>
+<div class="nmons">${pick.map(d => `<img src="${E.artOf(d)}" alt="${esc(d.n.en)}">`).join('')}</div></div></div>
+${heroes.length ? `<div class="nrow"><div class="nic">🦸</div><div><b>${heroes.length} new heroes</b><div class="nheroes c${heroes.length}">${heroes.map(([cid, txt]) => `<div class="nhero"><img src="${E.artOf(E.DEF[cid])}" alt=""><b>${esc(E.DEF[cid].n[L] || E.DEF[cid].n.en)}</b><span>${esc(txt)}</span></div>`).join('')}</div></div></div>` : ''}
+${(A.rules || []).length === 1 ? `<div class="nrow"><div class="nic">${A.rules[0].icon}</div><div><b>${esc(A.rules[0].title)}</b><p>${esc(A.rules[0].text)}</p></div></div>` : (A.rules || []).length ? `<div class="nrow"><div class="nic">${A.rules[0].icon}</div><div><b>New rules</b>${A.rules.map(r => `<p><b class="nsub">${r.icon} ${esc(r.title)}:</b> ${esc(r.text)}</p>`).join('')}</div></div>` : ''}
+<div class="nbot"><button class="btn huge green" data-act="newsTry">🎮 Play with it now!</button><button class="nlater" data-act="newsOk">Later</button><div class="ndots"><i data-act="newsBack"></i><b></b></div></div></div></div>`;
 }
 function soonBar() {
   const x = soonList().filter(x => relAt(x.id)).sort((p, q) => relAt(p.id) - relAt(q.id))[0]; if (!x) return '';
@@ -1321,8 +1329,10 @@ document.addEventListener('click', ev => {
     case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; if (UI.back) UI.sheet = { type: 'pause' }; UI.back = false; render(); break;
     case 'albSel': UI.albSel = el.dataset.id || null; render(); break;
     case 'toSetup': UI.screen = 'setup'; render(); break;
-    case 'newsOk': newsDone(newsIds()); render(); break;
-    case 'newsTry': { const nw = newsIds(); newsDone(nw); if (S.sets) { S.sets = [...new Set([...activeSets(), ...nw])]; save(); } UI.screen = 'setup'; render(); break; }
+    case 'newsNext': UI.newsPage = 1; render(); break;
+    case 'newsBack': UI.newsPage = 0; render(); break;
+    case 'newsOk': { const nw = newsIds().sort((a, b) => relAt(a) - relAt(b)); newsDone(nw.slice(0, 1)); UI.newsPage = 0; render(); break; }
+    case 'newsTry': { const nw = newsIds().sort((a, b) => relAt(a) - relAt(b)).slice(0, 1); newsDone(nw); UI.newsPage = 0; if (S.sets) { S.sets = [...new Set([...activeSets(), ...nw])]; save(); } UI.screen = 'setup'; render(); break; }
     case 'toTitle': UI.screen = 'title'; render(); break;
     case 'closeSetup': UI.screen = 'game'; render(); scheduleAI(); break;
     case 'closeS': { const wasRules = UI.screen === 'rules'; if (wasRules) { UI.screen = UI.prev && UI.prev !== 'rules' ? UI.prev : (G ? 'game' : 'title'); } const toPause = (wasRules && UI.back) || (UI.sheet && UI.sheet.type === 'sets' && UI.setsBack); UI.sheet = toPause ? { type: 'pause' } : null; UI.setsBack = false; if (wasRules) UI.back = false; render(); scheduleAI(); break; }
