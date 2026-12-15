@@ -438,6 +438,15 @@ header h1{font:400 clamp(20px,4.2vw,30px)/1 var(--t);margin:0;color:var(--gold);
 .xrow.soon .xchk{background:#4b2a6e33;border-color:#4b2a6e55;font-size:14px}
 .xrow.soon .xpill b{background:var(--plum);color:#fff}
 .xrow.soon .cd{font-variant-numeric:tabular-nums;color:var(--plum);opacity:1;font-weight:900}
+.box.news{max-width:620px;text-align:center;animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.newtag{display:inline-block;background:var(--plum);color:#fff;font-weight:900;font-size:15px;padding:6px 16px;border-radius:99px;margin-bottom:8px;box-shadow:0 3px 10px #0004}
+.newset{padding:6px 0 10px}.newset+.newset{border-top:2px dashed #4b2a6e44;margin-top:6px}
+.newname{font:400 32px/1.1 var(--t);color:var(--wood);display:flex;gap:10px;justify-content:center;align-items:center}.newname span{font-size:34px}
+.newset p{margin:6px 0 10px;font-weight:700}.newset h3{margin:12px 0 6px;font-size:16px;color:var(--plum)}.newset small{display:block;margin-top:8px;opacity:.75;font-weight:800}
+.newmons{display:grid;grid-template-columns:repeat(4,minmax(0,120px));justify-content:center;gap:8px}
+.newcls{grid-template-columns:repeat(3,minmax(0,170px));justify-content:center;align-items:start;gap:10px 8px}
+.newcls .rx{align-content:start;max-width:none}.newcls .rxc{width:min(92px,100%);margin:0 auto}
+@media (max-width:520px){.box.news{padding:14px}.newname{font-size:26px}.newset p{font-size:14px}.newcls .rx span{font-size:10.5px;font-weight:700}.newcls .rx b{font-size:12px}.newmons .card.fc,.newcls .card.fc{font-size:6.4px}}
 .soonbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;margin:8px auto 0;padding:8px 16px;border-radius:14px;background:#fff4dcf2;color:#3a2414;border:2px dashed #4b2a6e88;box-shadow:0 4px 14px #0006;max-width:420px;font-size:15px}
 .soonbar span{font-size:20px}.soonbar .cd{font-variant-numeric:tabular-nums;font-weight:900;color:var(--plum)}
 .xrow.static{cursor:default;opacity:1}
@@ -570,7 +579,7 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612151530';</script>
+<script>window.TH_VERSION = '202612151610';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>

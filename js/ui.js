@@ -689,7 +689,7 @@ function overlayHTML() {
   if (UI.screen === 'hall') return hallHTML();
   if (UI.screen === 'album') return albumHTML();
   if (UI.screen === 'rules') return rulesHTML();
-  if (UI.screen === 'title') return titleHTML();
+  if (UI.screen === 'title') { const nw = newsIds(); if (nw.length) return newsHTML(nw); return titleHTML(); }
   if (UI.screen === 'setup' || !G) return setupHTML();
   if (UI.sheet && UI.sheet.type === 'pause') return pauseHTML();
   if (G && G.offer && UI.screen === 'game' && !UI.lvl && !UI.dice && !(UI.sheet && UI.sheet.type === 'pause')) { const h = offerHTML(); if (h) return h; }
@@ -1094,20 +1094,40 @@ function soonRows() {
 // ---------- Timed releases (expansions/manifest.js: TinyHeroes.releaseAt) ----------
 function relAt(id) { const r = id && (TinyHeroes.releaseAt || {})[id]; const t = r ? Date.parse(r) : NaN; return isNaN(t) ? 0 : t; }
 function notYet(id) { const t = relAt(id); return t > 0 && Date.now() < t; }
-function soonList() { return (TinyHeroes.comingSoon || []).filter(x => !(x.id && E.EXP[x.id])); }
+// A teaser with teaseDays only shows from that many days before its release time
+function soonList() { return (TinyHeroes.comingSoon || []).filter(x => !(x.id && E.EXP[x.id]) && !(x.teaseDays && relAt(x.id) && Date.now() < relAt(x.id) - x.teaseDays * 86400000)); }
 function cdText(at) {
   let s = Math.max(0, Math.floor((at - Date.now()) / 1000)); if (!s) return 'Unlocking…';
   const d = Math.floor(s / 86400); s %= 86400; const p = n => String(n).padStart(2, '0');
   const hms = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
   return 'Arrives in ' + (d ? `${d} day${d > 1 ? 's' : ''} ` : '') + hms;
 }
+// ---------- New-expansion announcement (once per set, per device) ----------
+function newsIds() { const seen = store.get('thbl.seenNew') || []; return Object.keys(TinyHeroes.releaseAt || {}).filter(id => E.EXP[id] && relAt(id) && Date.now() >= relAt(id) && !seen.includes(id)); }
+function newsDone(ids) { store.set('thbl.seenNew', [...new Set([...(store.get('thbl.seenNew') || []), ...ids])]); }
+function newsHTML(ids) {
+  const one = id => {
+    const x = E.EXP[id], defs = Object.values(E.DEF).filter(d => d.set === id);
+    const mons = defs.filter(d => d.kind === 'monster').sort((a, b) => a.lvl - b.lvl), n = mons.length;
+    const pick = [...new Set([0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1])].map(i => mons[i]).filter(Boolean);
+    const cls = []; for (const d of defs) if (d.kind === 'class' && !cls.some(c => c.cls === d.cls)) cls.push(d);
+    return `<div class="newset"><div class="newname"><span>${x.icon}</span>${esc(x.name[L] || x.name.en)}</div>
+<p>${esc(x.description[L] || x.description.en)}</p>
+<div class="newmons">${pick.map(d => `<div>${cardMini({ u: 'nw_' + d.id, d: d.id }, { w: 'show' })}</div>`).join('')}</div>
+${cls.length ? `<h3>New heroes</h3><div class="rgrid newcls">${cls.map(d => rx(d.id, `<b>${esc(d.n[L] || d.n.en)}</b>${esc(E.powerText(d.powers[0] || {}, L))}`)).join('')}</div>` : ''}
+<small>${x.monsters} new monsters · ${x.door + x.treasure} cards</small></div>`;
+  };
+  return `<div class="ov"><div class="box news"><div class="newtag">🎉 New expansion${ids.length > 1 ? 's' : ''}!</div>${ids.map(one).join('')}
+<div class="acts"><button class="btn green" data-act="newsTry">🎮 Play with ${ids.length > 1 ? 'them' : 'it'} now!</button><button class="btn ghost" data-act="newsOk">Later</button></div></div></div>`;
+}
 function soonBar() {
-  const x = soonList().find(x => relAt(x.id)); if (!x) return '';
+  const x = soonList().filter(x => relAt(x.id)).sort((p, q) => relAt(p.id) - relAt(q.id))[0]; if (!x) return '';
   return `<div class="soonbar"><span>${esc(x.icon || '🎁')}</span><b>${esc(x.name)}</b><small class="cd" data-at="${relAt(x.id)}">${cdText(relAt(x.id))}</small></div>`;
 }
 const relLoading = {};
 setInterval(() => {
   document.querySelectorAll('.cd[data-at]').forEach(el => { el.textContent = cdText(+el.dataset.at); });
+  const nSoon = soonList().length; if (UI.nSoon != null && nSoon !== UI.nSoon) render(); UI.nSoon = nSoon;   // a teaser just started (or ended)
   for (const id of Object.keys(TinyHeroes.releaseAt || {})) {
     if (E.EXP[id] || relLoading[id] || notYet(id) || !(E.manifest || []).includes(id)) continue;
     relLoading[id] = true;   // time's up: load the set now, no reload needed
@@ -1301,6 +1321,8 @@ document.addEventListener('click', ev => {
     case 'albClose': UI.screen = UI.albPrev && UI.albPrev !== 'album' ? UI.albPrev : 'title'; UI.albSel = null; if (UI.back) UI.sheet = { type: 'pause' }; UI.back = false; render(); break;
     case 'albSel': UI.albSel = el.dataset.id || null; render(); break;
     case 'toSetup': UI.screen = 'setup'; render(); break;
+    case 'newsOk': newsDone(newsIds()); render(); break;
+    case 'newsTry': { const nw = newsIds(); newsDone(nw); if (S.sets) { S.sets = [...new Set([...activeSets(), ...nw])]; save(); } UI.screen = 'setup'; render(); break; }
     case 'toTitle': UI.screen = 'title'; render(); break;
     case 'closeSetup': UI.screen = 'game'; render(); scheduleAI(); break;
     case 'closeS': { const wasRules = UI.screen === 'rules'; if (wasRules) { UI.screen = UI.prev && UI.prev !== 'rules' ? UI.prev : (G ? 'game' : 'title'); } const toPause = (wasRules && UI.back) || (UI.sheet && UI.sheet.type === 'sets' && UI.setsBack); UI.sheet = toPause ? { type: 'pause' } : null; UI.setsBack = false; if (wasRules) UI.back = false; render(); scheduleAI(); break; }
