@@ -64,7 +64,12 @@
     'f_climb', 'f_petanquewin', 'f_bonjour', 'f_b_garlic', 'f_b_beret', 'f_b_lunch',
     'f_b_family', 'f_c_cheese', 'f_c_strike', 'f_c_rain', 'f_c_beret', 'f_c_baguette',
     'f_c_louvre', 'f_c_roundabout', 'f_c_paperwork', 'f_e_bastille', 'f_e_lavender', 'f_e_market',
-    'f_e_bakery', 'f_e_vault', 'f_wander', 'f_musketeer', 'f_chefclass', 'f_mime'
+    'f_e_bakery', 'f_e_vault', 'f_wander', 'f_musketeer', 'f_chefclass', 'f_mime',
+    // egypt (not released yet)
+    'e_scarab', 'e_camel', 'e_mummytot', 'e_templecat', 'e_ibis', 'e_cobra', 'e_jackals',
+    'e_baboons', 'e_hippo', 'e_croc', 'e_scorpion', 'e_mummy', 'e_vultures', 'e_glyphs',
+    'e_obelisk', 'e_beetle', 'e_quicksand', 'e_mummymum', 'e_djinn', 'e_catstatue', 'e_band',
+    'e_sandgiant', 'e_bennu', 'e_crocking', 'e_colossus', 'e_mummyking'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
