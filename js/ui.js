@@ -555,10 +555,10 @@ function cardActions(v, c, where, owner) {
       const cb = G.combat;
       if (o === 'me') A.push({ l: v === G.cur ? t('forMe', d.bonus) : t('forP', pn(G.cur), d.bonus), f: () => E.playCombat(G, v, c.u, 'me') });
       else if (o[0] === 'm') { const m = cb.ms[+o.slice(1)]; A.push({ l: t('onM', cn(m.c.d), d.kind === 'booster' ? d.mod : d.bonus), f: () => E.playCombat(G, v, c.u, o), red: 1 }); }
-      else if (o === 'ally') A.push({ l: `🐍 Charm it to fight with you (+${E.charmValue(G.players[v], c)})`, f: () => E.playCombat(G, v, c.u, 'ally') });
+      else if (o === 'ally') A.push({ l: `🐍 Charm it to fight with you (+${E.charmValue(G.players[v], c)})`, f: () => { tipMark(v, 'try:charm'); return E.playCombat(G, v, c.u, 'ally'); } });
       else if (o === 'wander') A.push({ l: t('wanderB'), f: () => { UI.sheet = { type: 'pick', u: c.u, v }; return { keep: 1 }; }, red: 1 });
       else if (o[0] === 's') { const m = cb.ms[+o.slice(1)]; A.push({ l: t('shooB', cn(m.c.d)), f: () => E.playCombat(G, v, c.u, o) }); }
-      else if (o === 'wiz') A.push({ l: t('wizB'), f: () => E.playCombat(G, v, c.u, 'wiz') });
+      else if (o === 'wiz') A.push({ l: t('wizB'), f: () => { tipMark(v, 'try:wiz'); return E.playCombat(G, v, c.u, 'wiz'); } });
       else if (o === 'invis') A.push({ l: t('invisB'), f: () => E.playCombat(G, v, c.u, 'invis') });
       else if (o === 'reroll') A.push({ l: t('rerollB'), f: () => E.playCombat(G, v, c.u, 'reroll') });
     }
@@ -637,13 +637,48 @@ const humans = () => G.players.map((p, i) => (p.ai || (G.online && G.devs && G.d
 const hiding = () => G.online ? false : G.hide != null ? G.hide : G.mode === 'duo';
 function viewerIdx() { const h = humans(); if (h.length === 1) return h[0]; if (!h.length) return 0; return h.includes(UI.viewer) ? UI.viewer : h[0]; }
 
+// ---------- Power coach ----------
+// The first time a hero gets a class, a card explains its power. Buttons for new powers glow until the hero tries them.
+// Remembered per player name on this device (thbl.tips).
+const COACH = {
+  knight: ['You win ties!', "If your power is the same as the monster's, you still win."],
+  wizard: ['Magic!', 'In a fight, tap a card in your hand and pick "Magic". Each card you throw away gives +2 (up to 3 cards).'],
+  rogue: ['Super quick feet!', 'When you run away, you escape on 3, 4, 5 or 6 instead of only 5 or 6.'],
+  bard: ['Extra loot!', 'You get 1 extra treasure every time you win a fight.'],
+  hunter: ['+3 against Spooky monsters!', 'It works by itself. Ghosts and other spooky monsters are easier for you.'],
+  barbarian: ['+2 when you fight alone!', 'It works by itself, so think twice before asking for help.'],
+  berserker: ['+3 in every fight!', 'But you always fight alone: you can never ask for help.'],
+  shieldmaiden: ['Your shield protects you!', "The first time a monster catches you each turn, its bad stuff does nothing."],
+  runecaster: ['You can see the future!', 'At the start of your turn you see the next door. Don\'t like it? Tap "Send it away".'],
+  musketeer: ['All for one! +4 with a friend.', 'You get +4 in any fight where someone helps, even when you are the helper.'],
+  chef: ['Yummy power!', 'Food cards give you +3 extra in a fight.'],
+  mime: ['The invisible wall!', 'The first card each turn that makes your monster stronger gets blocked. It works by itself.'],
+  charmer: ['Make a monster your friend!', 'In your fight, tap a monster in your hand and pick "Charm it". It fights on your side. Once per turn.'],
+  mummymaker: ['Wrap them up!', 'When you beat a monster, it can become your Mummy Pet: +3 in every fight. It works by itself.'],
+  sphinx: ['Ask a riddle!', 'In your fight, tap "Ask a riddle" and roll. 5 or 6 and the monster runs away: you keep its treasure, but no level. Once per fight.'],
+  pharaoh: ['Nobody can say no to you!', 'In your fight, tap "Command help". Whoever you pick must help, and gets 2 treasures. (Not in the fight that would win you the game.)']
+};
+const tipKey = i => (G.players[i].name || '').trim().toLowerCase() || 'seat' + i;
+function tipSeen(i, k) { const s = store.get('thbl.tips') || {}; return (s[tipKey(i)] || []).includes(k); }
+function tipMark(i, k) { const s = store.get('thbl.tips') || {}, key = tipKey(i), a = s[key] || (s[key] = []); if (!a.includes(k)) { a.push(k); store.set('thbl.tips', s); } }
+const nudge = (v, k) => !tipSeen(v, 'try:' + k);
+function coachCls(v) {
+  if (v == null || !G.players[v] || isAI(v) || !humans().includes(v)) return null;
+  const p = G.players[v], id = p.cls && E.DEF[p.cls.d] && E.DEF[p.cls.d].cls;
+  return id && COACH[id] && !tipSeen(v, 'cls:' + id) ? id : null;
+}
+function coachHTML(v, id) {
+  const p = G.players[v], [what, how] = COACH[id], nm = cn(p.cls.d), a = /^[aeiou]/i.test(nm) ? 'an' : 'a';
+  const who = humans().length > 1 ? `${pn(v)}, you're` : "You're";
+  return `<div class="ov coach"><div class="box coachbox"><div class="ctag">✨ New power! ✨</div><div class="ccard">${cardMini(p.cls, { w: 'show', big: 1 })}</div><h2>${esc(`${who} ${a} ${nm}!`)}</h2><p class="cwhat">${esc(what)}</p><p class="chow">💡 ${esc(how)}</p><div class="acts"><button class="btn" data-act="coachOk" data-v="${v}" data-k="${id}">Got it!</button></div></div></div>`;
+}
 // ---------- Table ----------
 function tableHTML(v) {
   const a = E.actor(G), cb = G.combat, me = a === v && !isAI(a);
   const lines = G.log.slice(-2);
   const say = `<div class="say ${lines.length && lines[lines.length - 1].n !== UI.lastSay ? 'bump' : ''}">${lines.length > 1 ? `<span class="old">${esc(logText(lines[0]))}</span>` : ''}${esc(lines.length ? logText(lines[lines.length - 1]) : '')}</div>`;
   if (lines.length) UI.lastSay = lines[lines.length - 1].n;
-  let mid = '', acts = '', hint = '';
+  let mid = '', acts = '', hint = '', tip = '';
   if (cb) {
     const A = G.players[G.cur], ps = E.pStr(G), ms = E.mStr(G), w = E.winning(G);
     mid = `<div class="fightzone">
@@ -655,7 +690,15 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
     const stageFight = cb.stage === 'act' || cb.stage === 'react' || cb.stage === 'help';
     if (stageFight) mid += `<div class="verdict ${w ? 'w' : 'l'}">${a === G.cur && me ? (w ? t('youWin') : t('youLose')) : (w ? t('heWins', A.name) : t('heLoses', A.name))}</div>`;
     if (!me) acts = `<div class="think">${isAI(a) ? t('think', pn(a)) : t('waitFor', pn(a))}</div>`;
-    else if (cb.stage === 'act') { const ph = E.CLASSES && G.players[G.cur].cls && E.DEF[G.players[G.cur].cls.d].cls === 'pharaoh'; acts = `<button class="btn red" data-act="fight">${t('fightB')}</button>${E.canRiddle(G) ? `<button class="btn" data-act="riddle">🦁 Ask a riddle</button>` : ''}${E.canAskHelp(G) ? `<button class="btn ghost" data-act="ask">${ph ? '👑 Command help' : t('helpB')}</button>` : ''}`; hint = E.canRiddle(G) ? 'Roll 5 or 6 and the monster runs away (treasure, no level).' : t('actHint'); }
+    else if (cb.stage === 'act') {
+      const ph = E.CLASSES && G.players[G.cur].cls && E.DEF[G.players[G.cur].cls.d].cls === 'pharaoh', rid = E.canRiddle(G), hand = G.players[v].hand;
+      const nR = rid && nudge(v, 'riddle'), nC = ph && E.canAskHelp(G) && nudge(v, 'command');
+      const nCh = E.canCharm(G, v) && hand.some(c => E.D(c).kind === 'monster') && nudge(v, 'charm');
+      const nW = nudge(v, 'wiz') && hand.some(c => E.combatOptions(G, v, c).includes('wiz'));
+      acts = `<button class="btn red" data-act="fight">${t('fightB')}</button>${rid ? `<button class="btn${nR ? ' coachp' : ''}" data-act="riddle">🦁 Ask a riddle</button>` : ''}${E.canAskHelp(G) ? `<button class="btn ghost${nC ? ' coachp' : ''}" data-act="ask">${ph ? '👑 Command help' : t('helpB')}</button>` : ''}`;
+      hint = rid ? 'Roll 5 or 6 and the monster runs away (treasure, no level).' : t('actHint');
+      tip = nR ? '🦁 Your power! Tap "Ask a riddle". Roll 5 or 6 and the monster runs away.' : nC ? '👑 Your power! Tap "Command help". Whoever you pick has to help you.' : nCh ? '🐍 Your power! Tap a monster in your hand and charm it to fight on your side.' : nW ? '🔮 Your power! Tap a card in your hand and pick "Magic" for +2.' : '';
+    }
     else if (cb.stage === 'react') { acts = `<button class="btn green" data-act="pass">${t('passB')}</button>`; hint = t('reactQ', A.name); }
     else if (cb.stage === 'help') { acts = `<button class="btn green" data-act="helpY">${t('yes')}</button><button class="btn ghost" data-act="helpN">${t('no')}</button>`; hint = t('helpQ', A.name); }
     else if (cb.stage === 'flee') { const k = E.fleeNeed(G), m = cn(cb.ms[cb.fi].c.d); mid += `<div class="fleebox">${dieFace(6, 'idle')}${needRow(k, 0)}</div>`; acts = `<button class="btn" data-act="roll">${t('rollB')}</button>`; hint = k > 6 ? t('fleeNo', m) : t('fleeQ', m, k); }
@@ -669,13 +712,13 @@ ${cb.ms.length > 1 ? `<div class="side"><span class="pw">${ms}</span><span class
       acts = `<button class="btn" data-act="kick">${t('open')}</button>`; hint = t('startHint');
       // Rune Caster: peek at the next door, and maybe send it to the bottom
       const pk = E.runePeek(G, v);
-      if (pk) { mid = mid.slice(0, -6) + `<div class="runebox"><span class="rl">🔮 ${t('runeNext')}</span><div class="rc">${cardMini(pk, { w: 'show' })}</div></div></div>`; if (E.canRune(G, v)) acts += `<button class="btn ghost" data-act="rune">🔮 ${t('runeB')}</button>`; else hint = t('runeUsed'); }
+      if (pk) { mid = mid.slice(0, -6) + `<div class="runebox"><span class="rl">🔮 ${t('runeNext')}</span><div class="rc">${cardMini(pk, { w: 'show' })}</div></div></div>`; if (E.canRune(G, v)) { const n = nudge(v, 'rune'); acts += `<button class="btn ghost${n ? ' coachp' : ''}" data-act="rune">🔮 ${t('runeB')}</button>`; if (n) tip = "🔮 Your power! That's the next door. Don't like it? Tap \"Send it away\"."; } else hint = t('runeUsed'); }
     }
     else if (G.phase === 'afterDoor') { const hasM = G.players[v].hand.some(c => E.D(c).kind === 'monster'); acts = `<button class="btn red" data-act="trouble" ${hasM ? '' : 'disabled'}>${t('trouble')}</button><button class="btn" data-act="loot">${t('lootB')}</button>`; hint = t('afterHint'); }
     else if (G.phase === 'end') { acts = `<button class="btn green" data-act="end">${t('endT')}</button>`; hint = t('endHint'); }
     else if (G.phase === 'discard') { hint = t('discardHint'); }
   }
-  return `<section class="table${artTower() ? ' wt' : ''}">${trackHTML()}${say}${mid}<div class="acts">${acts}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
+  return `<section class="table${artTower() ? ' wt' : ''}">${trackHTML()}${say}${mid}<div class="acts">${acts}</div>${tip ? `<div class="hint tip">${esc(tip)}</div>` : hint ? `<div class="hint">${esc(hint)}</div>` : ''}</section>`;
 }
 
 // ---------- Overlays ----------
@@ -719,6 +762,7 @@ function overlayHTML() {
     const why = cb && cb.stage === 'react' ? t('hoReact', pn(G.cur)) : cb && cb.stage === 'help' ? t('hoHelp', pn(G.cur)) : t('hoTurn');
     return `<div class="ov solid"><div class="box" style="text-align:center"><div class="bigav">${avHTML(avOf(a))}</div><h2>${esc(t('hoGo', pn(a)))}</h2><p>${esc(why)}</p><p style="opacity:.7;font-size:14px">${t('hideHint')}</p><div class="acts"><button class="btn" data-act="handoff">${t('hoBtn')}</button></div></div></div>`;
   }
+  if (!UI.sheet && G.phase !== 'over') { const v = viewerIdx(), id = coachCls(v); if (id) return coachHTML(v, id); }
   const sh = UI.sheet; if (!sh) return '';
   if (sh.type === 'card') {
     const c = findCard(sh.u, sh.w, sh.o); if (!c) { UI.sheet = null; return ''; }
@@ -1305,7 +1349,8 @@ document.addEventListener('click', ev => {
     case 'more': grabNames(); UI.more = !UI.more; render(); break;
     case 'rTab': UI.rTab = el.dataset.v; render(); { const o = $('#ovl .ov'); if (o) o.scrollTop = 0; } break;
     case 'noop': break;
-    case 'rune': run(E.runeSkip(G, v)); break;
+    case 'rune': tipMark(v, 'try:rune'); run(E.runeSkip(G, v)); break;
+    case 'coachOk': tipMark(+el.dataset.v, 'cls:' + el.dataset.k); render(); break;
     case 'netResume': netResume(); break;
     case 'netRejoin': netRejoin(); break;
     case 'tradeOpen': { const i = +el.dataset.i; if (!tradeOK(i)) break; UI.sheet = { type: 'trade', i, give: [], get: [] }; render(); break; }
@@ -1359,11 +1404,11 @@ document.addEventListener('click', ev => {
     case 'loot': run(E.loot(G)); break;
     case 'end': run(E.endTurn(G)); break;
     case 'fight': run(E.fight(G)); break;
-    case 'ask': { const os = E.others(G, G.cur); if (os.length === 1) run(E.askHelp(G, os[0])); else { UI.sheet = { type: 'target', kind: 'help', v: G.cur }; render(); } break; }
+    case 'ask': { if (E.clsOf(G.players[G.cur]) === 'pharaoh') tipMark(G.cur, 'try:command'); const os = E.others(G, G.cur); if (os.length === 1) run(E.askHelp(G, os[0])); else { UI.sheet = { type: 'target', kind: 'help', v: G.cur }; render(); } break; }
     case 'tgt': { const sh = UI.sheet; if (sh && sh.type === 'target') run(doTarget(sh.kind, sh.v, sh.u, +el.dataset.i)); break; }
     case 'pmat': UI.sheet = { type: 'mat', i: +el.dataset.i }; render(); break;
     case 'pass': run(E.pass(G)); break;
-    case 'riddle': run(E.riddle(G)); break;
+    case 'riddle': tipMark(G.cur, 'try:riddle'); run(E.riddle(G)); break;
     case 'helpY': run(E.answerHelp(G, true)); break;
     case 'helpN': run(E.answerHelp(G, false)); break;
     case 'roll': run(E.rollFlee(G)); break;

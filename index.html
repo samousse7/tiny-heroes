@@ -599,13 +599,22 @@ header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media(min-width:700px) and (max-height:860px){.card.fc{font-size:10.5px}.card.fc.big{font-size:12px}.card{width:86px;height:120px}.card .em{font-size:34px}.card.big{width:104px;height:146px}.card.big .em{font-size:44px}.say{min-height:2.3em}.side .pw{font-size:40px}}
 @media(max-width:600px){.card.fc{font-size:8.3px}.card.fc.big{font-size:10px}.card{width:80px;height:114px}.card .em{font-size:32px}.card .nm{font-size:10.5px}.card.big{width:96px;height:136px}.card.big .em{font-size:40px}.slots{gap:4px}.slot{width:40px;height:46px;font-size:18px}.slot .sl{font-size:9px;padding:0 3px}.slot small{font-size:11px;right:2px}.pile{width:72px;height:97px}.side .pw{font-size:38px}.btn{font-size:18px;padding:8px 16px}}
+.coachbox{max-width:430px;text-align:center;animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.ctag{display:inline-block;background:var(--plum);color:#fff;font-weight:900;font-size:15px;padding:6px 16px;border-radius:20px;margin-bottom:8px}
+.ccard{display:flex;justify-content:center;margin:4px 0 6px}.ccard .card{pointer-events:none;zoom:1.5}
+.coachbox h2{margin:6px 0 2px}
+.cwhat{font-size:20px;font-weight:900;margin:6px 0;color:var(--plum)}
+.chow{font-weight:700;background:#fff9;border-radius:14px;padding:10px 12px;margin:8px 0 0;line-height:1.35;text-align:left}
+.hint.tip{opacity:1;background:#fff3c4;color:var(--ink);font-weight:800;border-radius:14px;padding:8px 14px;border:2px solid #f5b83d;box-shadow:0 3px 0 #a4721a55}
+.btn.coachp{animation:coachp 1.4s ease-in-out infinite}
+@keyframes coachp{0%,100%{box-shadow:0 5px 0 #a4721a,0 0 0 0 #ffd75ae6}50%{box-shadow:0 5px 0 #a4721a,0 0 0 12px #ffd75a00}}
 </style>
 <div id="ovl"></div>
 <div id="toast"></div>
 <div id="cpop"></div>
 
 <!-- version stamp: change it on each release so browsers fetch matching files -->
-<script>window.TH_VERSION = '202612151650';</script>
+<script>window.TH_VERSION = '202612151700';</script>
 <script src="js/engine.js?v=202612122138"></script>
 <script src="expansions/manifest.js?v=202612122138"></script>
 <script src="js/sfx.js?v=202612122138"></script>
