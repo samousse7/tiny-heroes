@@ -1114,7 +1114,7 @@ function newsHTML(ids) {
     return `<div class="newset"><div class="newname"><span>${x.icon}</span>${esc(x.name[L] || x.name.en)}</div>
 <p>${esc(x.description[L] || x.description.en)}</p>
 <div class="newmons">${pick.map(d => `<div>${cardMini({ u: 'nw_' + d.id, d: d.id }, { w: 'show' })}</div>`).join('')}</div>
-${cls.length ? `<h3>New heroes</h3><div class="rgrid newcls">${cls.map(d => rx(d.id, `<b>${esc(d.n[L] || d.n.en)}</b>${esc(E.powerText(d.powers[0] || {}, L))}`)).join('')}</div>` : ''}
+${cls.length ? `<h3>New heroes</h3><div class="rgrid newcls c${Math.min(cls.length, 4)}">${cls.map(d => rx(d.id, `<b>${esc(d.n[L] || d.n.en)}</b>${esc(E.powerText(d.powers[0] || {}, L))}`)).join('')}</div>` : ''}
 <small>${x.monsters} new monsters · ${x.door + x.treasure} cards</small></div>`;
   };
   return `<div class="ov"><div class="box news"><div class="newtag">🎉 New expansion${ids.length > 1 ? 's' : ''}!</div>${ids.map(one).join('')}
