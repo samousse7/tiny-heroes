@@ -79,7 +79,8 @@
     'e_gamepiece', 'e_perfume', 'e_monkeyhands', 'e_chest', 'e_minipyramid', 'e_hieroglyphs',
     'e_camelrace', 'e_nile', 'e_riddlewin', 'e_b_sand', 'e_b_wrapped', 'e_b_nap',
     'e_b_twin', 'e_c_sand', 'e_c_sunburn', 'e_c_curse', 'e_c_lost', 'e_c_spit',
-    'e_oasis', 'e_wander', 'e_charmer', 'e_mummymaker', 'e_sphinxclass', 'e_pharaoh'
+    'e_oasis', 'e_wander', 'e_charmer', 'e_mummymaker', 'e_sphinxclass', 'e_pharaoh',
+    'e_c_mirage', 'e_c_tangled', 'e_tomb1', 'e_tomb2', 'e_tomb3', 'e_sandstorm'
   ];
   var map = {};
   ids.forEach(function (id) { map[id] = 'art/cards/' + id + '.webp'; });
